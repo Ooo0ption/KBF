@@ -21,4 +21,5 @@ results/
 manual/
 
 # Local execution rules
+AGENTS.md
 rules.md
