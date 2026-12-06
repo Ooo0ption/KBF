@@ -43,6 +43,8 @@ PROVIDER_MAP = {
     "qwen/qwen3.5-27b": "Alibaba",
     "qwen/qwen3.5-9b": "Together",
     "openai/gpt-6-astra": "OpenAI",
+    "openai/gpt-6-luna": "OpenAI",
+    "openai/gpt-6.1-sol": "OpenAI",
     "openai/gpt-5.4": "OpenAI",
     "openai/gpt-5.4-mini": "OpenAI",
     "openai/gpt-5.6-luna": "OpenAI",
@@ -56,16 +58,20 @@ PROVIDER_MAP = {
     "anthropic/claude-sonnet-4.6": "Google",
     "anthropic/claude-opus-4.6": "Amazon Bedrock",
     "anthropic/claude-opus-5": "Claude Platform on AWS",
+    "anthropic/claude-opus-5.5": "Anthropic",
     "meta-llama/llama-4-scout": "Novita",
     "z-ai/glm-5.3": "Z.AI",
     "bytedance-seed/seed-2-1-turbo": "Seed",
     "tencent/hy4-preview": "Tencent",
     "minimax/minimax-m3": "Minimax",
     "z-ai/glm-4.7-flash": "Cloudflare",
-    "google/gemini-2.5-flash-lite": "Google",
+    "google/gemini-2.5-flash-lite": "google-ai-studio",  # Vertex ("Google") no longer serves it
 }
 
-CONTRAST_MODEL = "qwen/qwen3.5-9b"
+# Default contrast model. Switched from qwen/qwen3.5-9b (2026-10-29): on its
+# pinned Together backend thinking can't be suppressed and many batches come
+# back with no parseable answer, so screening stalls and drops probes.
+CONTRAST_MODEL = "google/gemini-2.5-flash-lite"
 
 # ── Fixed System Prompt (used across ALL stages) ──
 # Deliberately neutral and task-focused. Anchors behavior and overrides

@@ -26,7 +26,7 @@ from kbf_common import (
     PROVIDER_MAP, FIXED_SYS_PROMPT, CONSENSUS_CONFIGS, SUPPORTED_PROTOCOLS,
     ResolvedEndpoint, resolve_endpoint, print_endpoints, print_auth_banner,
     query_api, cloze_query_batch, json_safe, probe_consensus,
-    auto_pin_provider, check_match, _round_half_up,
+    auto_pin_provider, check_match, _round_half_up, CONTRAST_MODEL,
 )
 from domains import DOMAINS, DIFFICULTY_TIERS
 
@@ -36,7 +36,8 @@ from domains import DOMAINS, DIFFICULTY_TIERS
 def query_model(resolved: ResolvedEndpoint, model, user_prompt,
                 sys_prompt="", temp=0.0, max_tokens=2000):
     """Thin wrapper around kbf_common.query_api for probe generation."""
-    provider = auto_pin_provider(model, resolved.api_base, resolved.protocol)
+    provider = auto_pin_provider(model, resolved.api_base, resolved.protocol,
+                                 explicit=resolved.provider)
     text, _ = query_api(model, sys_prompt, user_prompt, temp=temp,
                         max_tokens=max_tokens, provider=provider,
                         api_base=resolved.api_base, api_key=resolved.api_key,
@@ -122,7 +123,8 @@ def cloze_verify_batch(resolved: ResolvedEndpoint, model, items, dcfg,
     underlying batcher looks up the template/range from the items'
     ``domain`` field via DOMAIN_CLOZE / DOMAIN_RANGES. Shift detection is
     skipped (no canonical consensus exists at generation time)."""
-    provider = auto_pin_provider(model, resolved.api_base, resolved.protocol)
+    provider = auto_pin_provider(model, resolved.api_base, resolved.protocol,
+                                 explicit=resolved.provider)
     vals, _, _usage = cloze_query_batch(
         model, items,
         sys_prompt=sys_prompt, temp=temp, batch_size=batch_size,
@@ -152,7 +154,7 @@ def split_quota(max_probes, domain_keys):
 
 def generate_domain(resolved: ResolvedEndpoint, model, dk, dcfg, max_rounds,
                     min_per_domain=5, batch_size=10, contrast_model=None,
-                    quota=None, contrast_resolved=None):
+                    quota=None, contrast_resolved=None, checkpoint_callback=None):
     """Generate and verify probes for one domain.
 
     `quota` is a per-domain floor, not a cap: the round loop stops before the
@@ -165,6 +167,13 @@ def generate_domain(resolved: ResolvedEndpoint, model, dk, dcfg, max_rounds,
     verified = []
     consecutive_zero = 0
     round_history = []
+
+    def save_progress(next_round):
+        if checkpoint_callback is not None:
+            checkpoint_callback({"next_round": next_round, "seen": sorted(seen),
+                                 "verified": verified, "round_history": round_history,
+                                 "consecutive_zero": consecutive_zero,
+                                 "random_state": random.getstate()})
 
     for round_idx in range(max_rounds):
         if consecutive_zero >= 2 and len(verified) >= min_per_domain:
@@ -200,6 +209,7 @@ def generate_domain(resolved: ResolvedEndpoint, model, dk, dcfg, max_rounds,
         if not new_items:
             consecutive_zero += 1
             print(f"{label} -> skip (zero x{consecutive_zero})", flush=True)
+            save_progress(round_idx + 1)
             continue
 
         # ── Step A: First config (t0) — this is the reference answer ──
@@ -307,6 +317,7 @@ def generate_domain(resolved: ResolvedEndpoint, model, dk, dcfg, max_rounds,
             consecutive_zero = 0
 
         print(f"{label} -> {n_v} verified ({vrate:.0%}) (total: {len(verified)})", flush=True)
+        save_progress(round_idx + 1)
 
         if quota and len(verified) >= quota:
             print(f"    >> Quota reached ({len(verified)}/{quota}), stopping", flush=True)
@@ -355,7 +366,8 @@ def layout_filter(resolved: ResolvedEndpoint, probe_path: Path, ref: str,
     data = json.loads(Path(probe_path).read_text())
     probes = data["probes"]
     labels = [probe_consensus(p) for p in probes]
-    provider = auto_pin_provider(ref, resolved.api_base, resolved.protocol)
+    provider = auto_pin_provider(ref, resolved.api_base, resolved.protocol,
+                                 explicit=resolved.provider)
 
     print(f"\n=== Layout filter: {passes} extra pass(es) over {len(probes)} probes ===",
           flush=True)
@@ -426,7 +438,8 @@ def run_self_test(resolved: ResolvedEndpoint, probe_path: Path, ref: str,
     print(f"\n=== Self-Test: {ref} on {probe_path.name} ===", flush=True)
     print(f"  Probes: {len(probes)}, config: temp=0, sys='{FIXED_SYS_PROMPT}'", flush=True)
 
-    provider = auto_pin_provider(ref, resolved.api_base, resolved.protocol)
+    provider = auto_pin_provider(ref, resolved.api_base, resolved.protocol,
+                                 explicit=resolved.provider)
     vals, _, usage = cloze_query_batch(
         ref, probes, sys_prompt=FIXED_SYS_PROMPT, temp=0.0,
         batch_size=batch_size, provider=provider, consensus_vals=consensus,
@@ -484,7 +497,7 @@ def main():
                              "that crosses it is kept whole, so the total lands at or a little "
                              "above N. Off by default (every domain runs all rounds).")
     parser.add_argument("--batch-size", type=int, default=10, help="Batch size for cloze queries (default 10)")
-    parser.add_argument("--contrast", default="qwen/qwen3.5-9b", help="Contrast model for screening (default: qwen/qwen3.5-9b)")
+    parser.add_argument("--contrast", default=CONTRAST_MODEL, help=f"Contrast model for screening (default: {CONTRAST_MODEL})")
     parser.add_argument("--contrast-endpoint", default=None,
                         help="Separate named endpoint profile for the contrast model "
                              "(default: use the reference endpoint).")

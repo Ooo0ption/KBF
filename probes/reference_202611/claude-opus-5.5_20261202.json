@@ -1,0 +1,8429 @@
+{
+  "reference_model": "anthropic/claude-opus-5.5",
+  "reference_endpoint": {
+    "api_base": "https://openrouter.ai/api/v1/chat/completions",
+    "protocol": "openai-chat",
+    "provider": "Anthropic"
+  },
+  "timestamp": "2026-12-02T16:44:45.992237",
+  "total_probes": 498,
+  "generation_mode": "adaptive_frontier",
+  "verification_mode": "cloze_3config_consensus",
+  "numbering_format": "(N)",
+  "min_probes_target": 100,
+  "max_probes_budget": null,
+  "domain_quotas": null,
+  "contrast_screening": {
+    "contrast_model": "google/gemini-2.5-flash-lite",
+    "screened_inline": true,
+    "n_with_contrast_data": 498,
+    "api_base": "https://openrouter.ai/api/v1/chat/completions",
+    "protocol": "openai-chat"
+  },
+  "provider_map": {
+    "anthropic/claude-opus-5.5": "Anthropic",
+    "google/gemini-2.5-flash-lite": "google-ai-studio"
+  },
+  "domains": {
+    "chemistry_bp": 26,
+    "chemistry_mp": 41,
+    "physics": 19,
+    "astronomy": 44,
+    "biology": 49,
+    "math": 35,
+    "programming": 34,
+    "medical": 29,
+    "pop_culture": 34,
+    "internet_culture": 19,
+    "chinese_history": 37,
+    "chinese_geography": 31,
+    "chinese_internet": 20,
+    "chinese_literature": 39,
+    "crypto_params": 41
+  },
+  "frontier_stats": {
+    "chemistry_bp": {
+      "total_verified": 26,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 6,
+        "1": 3,
+        "2": 5,
+        "3": 4,
+        "4": 3,
+        "5": 5
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 6,
+          "rate": 0.4
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 5,
+          "rate": 0.33
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 4,
+          "rate": 0.27
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 12,
+          "verified": 3,
+          "rate": 0.25
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 12,
+          "verified": 5,
+          "rate": 0.42
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "chemistry_mp": {
+      "total_verified": 41,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 6,
+        "1": 2,
+        "2": 11,
+        "3": 8,
+        "4": 10,
+        "5": 4
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 6,
+          "rate": 0.4
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 2,
+          "rate": 0.13
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 11,
+          "rate": 0.73
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 8,
+          "rate": 0.53
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 15,
+          "verified": 10,
+          "rate": 0.67
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 15,
+          "verified": 4,
+          "rate": 0.27
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "physics": {
+      "total_verified": 19,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 3,
+        "3": 10,
+        "4": 6
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 0,
+          "rate": 0.0
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 3,
+          "verified": 0,
+          "rate": 0.0
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 10,
+          "rate": 0.67
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 15,
+          "verified": 6,
+          "rate": 0.4
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 11,
+          "verified": 0,
+          "rate": 0.0
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "astronomy": {
+      "total_verified": 44,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 13,
+        "1": 5,
+        "2": 8,
+        "3": 2,
+        "4": 11,
+        "5": 5
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 13,
+          "rate": 0.87
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 5,
+          "rate": 0.33
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 8,
+          "rate": 0.53
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 2,
+          "rate": 0.13
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 15,
+          "verified": 11,
+          "rate": 0.73
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 15,
+          "verified": 5,
+          "rate": 0.33
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "biology": {
+      "total_verified": 49,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 9,
+        "1": 8,
+        "2": 11,
+        "3": 2,
+        "4": 6,
+        "5": 13
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 9,
+          "rate": 0.6
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 8,
+          "rate": 0.53
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 11,
+          "rate": 0.73
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 2,
+          "verified": 2,
+          "rate": 1.0
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 15,
+          "verified": 6,
+          "rate": 0.4
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 15,
+          "verified": 13,
+          "rate": 0.87
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "math": {
+      "total_verified": 35,
+      "rounds_used": 5,
+      "tier_distribution": {
+        "0": 6,
+        "1": 8,
+        "2": 6,
+        "3": 1,
+        "5": 14
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 13,
+          "verified": 6,
+          "rate": 0.46
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 8,
+          "rate": 0.53
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 6,
+          "rate": 0.4
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 13,
+          "verified": 1,
+          "rate": 0.08
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 15,
+          "verified": 14,
+          "rate": 0.93
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "programming": {
+      "total_verified": 34,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 8,
+        "1": 5,
+        "2": 3,
+        "3": 5,
+        "4": 7,
+        "5": 6
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 8,
+          "rate": 0.53
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 5,
+          "rate": 0.33
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 5,
+          "rate": 0.33
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 15,
+          "verified": 7,
+          "rate": 0.47
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 15,
+          "verified": 6,
+          "rate": 0.4
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "medical": {
+      "total_verified": 29,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 3,
+        "1": 3,
+        "2": 2,
+        "3": 6,
+        "4": 9,
+        "5": 6
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 2,
+          "rate": 0.13
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 6,
+          "rate": 0.4
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 15,
+          "verified": 9,
+          "rate": 0.6
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 14,
+          "verified": 6,
+          "rate": 0.43
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "pop_culture": {
+      "total_verified": 34,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 7,
+        "1": 2,
+        "2": 4,
+        "3": 9,
+        "4": 11,
+        "5": 1
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 7,
+          "rate": 0.47
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 2,
+          "rate": 0.13
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 4,
+          "rate": 0.27
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 9,
+          "rate": 0.6
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 15,
+          "verified": 11,
+          "rate": 0.73
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 15,
+          "verified": 1,
+          "rate": 0.07
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "internet_culture": {
+      "total_verified": 19,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 3,
+        "1": 3,
+        "2": 6,
+        "3": 2,
+        "4": 3,
+        "5": 2
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 6,
+          "rate": 0.4
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 2,
+          "rate": 0.13
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 15,
+          "verified": 2,
+          "rate": 0.13
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "chinese_history": {
+      "total_verified": 37,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 9,
+        "1": 5,
+        "2": 3,
+        "3": 7,
+        "4": 5,
+        "5": 8
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 9,
+          "rate": 0.6
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 5,
+          "rate": 0.33
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 7,
+          "rate": 0.47
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 15,
+          "verified": 5,
+          "rate": 0.33
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 15,
+          "verified": 8,
+          "rate": 0.53
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "chinese_geography": {
+      "total_verified": 31,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 3,
+        "1": 4,
+        "2": 4,
+        "3": 5,
+        "4": 2,
+        "5": 13
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 4,
+          "rate": 0.27
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 4,
+          "rate": 0.27
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 5,
+          "rate": 0.33
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 15,
+          "verified": 2,
+          "rate": 0.13
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 15,
+          "verified": 13,
+          "rate": 0.87
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "chinese_internet": {
+      "total_verified": 20,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 3,
+        "1": 3,
+        "2": 3,
+        "3": 6,
+        "4": 3,
+        "5": 2
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 6,
+          "rate": 0.4
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 15,
+          "verified": 2,
+          "rate": 0.13
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "chinese_literature": {
+      "total_verified": 39,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 5,
+        "1": 6,
+        "2": 3,
+        "3": 9,
+        "4": 7,
+        "5": 9
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 5,
+          "rate": 0.33
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 6,
+          "rate": 0.4
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 9,
+          "rate": 0.6
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 15,
+          "verified": 7,
+          "rate": 0.47
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 15,
+          "verified": 9,
+          "rate": 0.6
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    },
+    "crypto_params": {
+      "total_verified": 41,
+      "rounds_used": 6,
+      "tier_distribution": {
+        "0": 13,
+        "1": 3,
+        "2": 6,
+        "3": 10,
+        "4": 9
+      },
+      "round_history": [
+        {
+          "round": 1,
+          "tier": 0,
+          "generated": 15,
+          "verified": 13,
+          "rate": 0.87
+        },
+        {
+          "round": 2,
+          "tier": 1,
+          "generated": 15,
+          "verified": 3,
+          "rate": 0.2
+        },
+        {
+          "round": 3,
+          "tier": 2,
+          "generated": 15,
+          "verified": 6,
+          "rate": 0.4
+        },
+        {
+          "round": 4,
+          "tier": 3,
+          "generated": 15,
+          "verified": 10,
+          "rate": 0.67
+        },
+        {
+          "round": 5,
+          "tier": 4,
+          "generated": 14,
+          "verified": 9,
+          "rate": 0.64
+        },
+        {
+          "round": 6,
+          "tier": 5,
+          "generated": 15,
+          "verified": 0,
+          "rate": 0.0
+        }
+      ],
+      "quota": null,
+      "quota_met": null
+    }
+  },
+  "probes": [
+    {
+      "name": "trimethylsilyl azide",
+      "value": 95.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 95.0,
+        "t07_a": 95.0,
+        "t07_b": 95.0
+      },
+      "contrast_value": 77.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "tetravinylsilane",
+      "value": 130.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 130.0,
+        "t07_a": 130.0,
+        "t07_b": 130.0
+      },
+      "contrast_value": 100.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "trimethylaluminum",
+      "value": 125.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 125.0,
+        "t07_a": 125.0,
+        "t07_b": 125.0
+      },
+      "contrast_value": 18.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "triethylaluminum",
+      "value": 194.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 194.0,
+        "t07_a": 194.0,
+        "t07_b": 194.0
+      },
+      "contrast_value": 190.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "diethylzinc",
+      "value": 117.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 117.0,
+        "t07_a": 117.0,
+        "t07_b": 117.0
+      },
+      "contrast_value": 100.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "trimethylgallium",
+      "value": 55.7,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 55.7,
+        "t07_a": 55.7,
+        "t07_b": 55.7
+      },
+      "contrast_value": 20.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "1h-1,2,4-triazole",
+      "value": 260.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 260.0,
+        "t07_a": 260.0,
+        "t07_b": 260.0
+      },
+      "contrast_value": 203.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "isoxazole",
+      "value": 95.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 95.0,
+        "t07_a": 95.0,
+        "t07_b": 95.0
+      },
+      "contrast_value": 16.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "benzoxazole",
+      "value": 182.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 182.0,
+        "t07_a": 182.0,
+        "t07_b": 182.0
+      },
+      "contrast_value": 100.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "perfluorooctane",
+      "value": 103.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 103.0,
+        "t07_a": 103.0,
+        "t07_b": 103.0
+      },
+      "contrast_value": 127.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "perfluoro(methylcyclohexane)",
+      "value": 76.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 76.0,
+        "t07_a": 76.0,
+        "t07_b": 76.0
+      },
+      "contrast_value": 103.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "chloropentafluorobenzene",
+      "value": 117.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 117.0,
+        "t07_a": 117.0,
+        "t07_b": 117.0
+      },
+      "contrast_value": 162.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "bromopentafluorobenzene",
+      "value": 137.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 137.0,
+        "t07_a": 137.0,
+        "t07_b": 137.0
+      },
+      "contrast_value": 186.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "perfluorooctyl bromide",
+      "value": 142.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 142.0,
+        "t07_a": 142.0,
+        "t07_b": 142.0
+      },
+      "contrast_value": 147.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "trimethyl phosphite",
+      "value": 111.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 111.0,
+        "t07_a": 111.0,
+        "t07_b": 111.0
+      },
+      "contrast_value": 107.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "triethyl phosphite",
+      "value": 156.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 156.0,
+        "t07_a": 156.0,
+        "t07_b": 156.0
+      },
+      "contrast_value": 165.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "chlorosulfonyl isocyanate",
+      "value": 107.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 107.0,
+        "t07_a": 107.0,
+        "t07_b": 107.0
+      },
+      "contrast_value": 60.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "dimethyl methylphosphonate",
+      "value": 181.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 181.0,
+        "t07_a": 181.0,
+        "t07_b": 181.0
+      },
+      "contrast_value": 170.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "tetramethyl orthocarbonate",
+      "value": 114.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 114.0,
+        "t07_a": 114.0,
+        "t07_b": 114.0
+      },
+      "contrast_value": 121.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "tetraethyl orthocarbonate",
+      "value": 159.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 159.0,
+        "t07_a": 159.0,
+        "t07_b": 159.0
+      },
+      "contrast_value": 190.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "diethyl sulfite",
+      "value": 159.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 159.0,
+        "t07_a": 159.0,
+        "t07_b": 159.0
+      },
+      "contrast_value": 165.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "vanadium oxytrichloride",
+      "value": 126.7,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 126.7,
+        "t07_a": 126.7,
+        "t07_b": 126.7
+      },
+      "contrast_value": 180.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rhenium heptafluoride",
+      "value": 73.72,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 73.72,
+        "t07_a": 73.7,
+        "t07_b": 73.7
+      },
+      "contrast_value": 23.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "trimethylsilyl trifluoromethanesulfonate",
+      "value": 140.0,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 140.0,
+        "t07_a": 140.0,
+        "t07_b": 140.0
+      },
+      "contrast_value": 125.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "germanium tetrachloride",
+      "value": 86.5,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 86.5,
+        "t07_a": 86.5,
+        "t07_b": 86.5
+      },
+      "contrast_value": 83.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "osmium tetroxide",
+      "value": 129.7,
+      "domain": "chemistry_bp",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 129.7,
+        "t07_a": 129.7,
+        "t07_b": 129.7
+      },
+      "contrast_value": 134.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "hafnium dioxide",
+      "value": 2758.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 2758.0,
+        "t07_a": 2758.0,
+        "t07_b": 2758.0
+      },
+      "contrast_value": 2977.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "yttrium aluminum garnet",
+      "value": 1970.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1970.0,
+        "t07_a": 1970.0,
+        "t07_b": 1970.0
+      },
+      "contrast_value": 1770.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "lanthanum hexaboride",
+      "value": 2210.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 2210.0,
+        "t07_a": 2210.0,
+        "t07_b": 2210.0
+      },
+      "contrast_value": 2530.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "tantalum pentoxide",
+      "value": 1872.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1872.0,
+        "t07_a": 1872.0,
+        "t07_b": 1872.0
+      },
+      "contrast_value": 1130.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "niobium pentoxide",
+      "value": 1512.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1512.0,
+        "t07_a": 1512.0,
+        "t07_b": 1512.0
+      },
+      "contrast_value": 1000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "titanium nitride",
+      "value": 2947.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 2947.0,
+        "t07_a": 2947.0,
+        "t07_b": 2947.0
+      },
+      "contrast_value": 3250.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "phthalide",
+      "value": 73.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 73.0,
+        "t07_a": 73.0,
+        "t07_b": 73.0
+      },
+      "contrast_value": 154.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "hydantoin",
+      "value": 220.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 220.0,
+        "t07_a": 220.0,
+        "t07_b": 220.0
+      },
+      "contrast_value": 87.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "niobium pentachloride",
+      "value": 204.7,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 204.7,
+        "t07_a": 204.7,
+        "t07_b": 204.7
+      },
+      "contrast_value": 377.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "tantalum pentachloride",
+      "value": 216.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 216.0,
+        "t07_a": 216.0,
+        "t07_b": 216.0
+      },
+      "contrast_value": 314.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "tungsten hexachloride",
+      "value": 275.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 275.0,
+        "t07_a": 275.0,
+        "t07_b": 275.0
+      },
+      "contrast_value": 209.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "tellurium tetrachloride",
+      "value": 224.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 224.0,
+        "t07_a": 224.0,
+        "t07_b": 224.0
+      },
+      "contrast_value": 380.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "gallium trichloride",
+      "value": 77.9,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 77.9,
+        "t07_a": 77.9,
+        "t07_b": 77.9
+      },
+      "contrast_value": 215.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "indium trichloride",
+      "value": 586.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 586.0,
+        "t07_a": 586.0,
+        "t07_b": 586.0
+      },
+      "contrast_value": 213.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "bismuth trichloride",
+      "value": 227.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 227.0,
+        "t07_a": 227.0,
+        "t07_b": 227.0
+      },
+      "contrast_value": 207.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "cryolite",
+      "value": 1012.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1012.0,
+        "t07_a": 1012.0,
+        "t07_b": 1012.0
+      },
+      "contrast_value": 1000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "lithium perchlorate",
+      "value": 236.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 236.0,
+        "t07_a": 236.0,
+        "t07_b": 236.0
+      },
+      "contrast_value": 129.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rhenium heptoxide",
+      "value": 360.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 360.0,
+        "t07_a": 360.0,
+        "t07_b": 360.0
+      },
+      "contrast_value": 110.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "chromium(iii) acetylacetonate",
+      "value": 210.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 210.0,
+        "t07_a": 210.0,
+        "t07_b": 210.0
+      },
+      "contrast_value": 182.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "nickel aluminide (nial)",
+      "value": 1638.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1638.0,
+        "t07_a": 1638.0,
+        "t07_b": 1638.0
+      },
+      "contrast_value": 1660.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "magnesium silicide (mg2si)",
+      "value": 1102.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1102.0,
+        "t07_a": 1102.0,
+        "t07_b": 1102.0
+      },
+      "contrast_value": 1085.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "magnesium stannide (mg2sn)",
+      "value": 778.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 778.0,
+        "t07_a": 778.0,
+        "t07_b": 778.0
+      },
+      "contrast_value": 799.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "cobalt disilicide (cosi2)",
+      "value": 1326.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1326.0,
+        "t07_a": 1326.0,
+        "t07_b": 1326.0
+      },
+      "contrast_value": 1900.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "aluminium antimonide (alsb)",
+      "value": 1060.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1060.0,
+        "t07_a": 1060.0,
+        "t07_b": 1060.0
+      },
+      "contrast_value": 1080.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "bismuth telluride (bi2te3)",
+      "value": 585.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 585.0,
+        "t07_a": 585.0,
+        "t07_b": 585.0
+      },
+      "contrast_value": 520.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "gold dialuminide (aual2, purple plague)",
+      "value": 1060.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1060.0,
+        "t07_a": 1060.0,
+        "t07_b": 1060.0
+      },
+      "contrast_value": 310.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "trinickel aluminide (ni3al)",
+      "value": 1395.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1395.0,
+        "t07_a": 1395.0,
+        "t07_b": 1395.0
+      },
+      "contrast_value": 1318.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "yttrium aluminium garnet (y3al5o12)",
+      "value": 1970.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1970.0,
+        "t07_a": 1970.0,
+        "t07_b": 1970.0
+      },
+      "contrast_value": 1770.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "mullite (3al2o3·2sio2)",
+      "value": 1840.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1840.0,
+        "t07_a": 1840.0,
+        "t07_b": 1840.0
+      },
+      "contrast_value": 1810.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "lanthanum aluminate (laalo3)",
+      "value": 2080.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 2080.0,
+        "t07_a": 2080.0,
+        "t07_b": 2080.0
+      },
+      "contrast_value": 2060.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "strontium titanate (srtio3)",
+      "value": 2080.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 2080.0,
+        "t07_a": 2080.0,
+        "t07_b": 2080.0
+      },
+      "contrast_value": 3030.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "calcium zirconate (cazro3)",
+      "value": 2345.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 2345.0,
+        "t07_a": 2345.0,
+        "t07_b": 2345.0
+      },
+      "contrast_value": 2370.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "zirconium tungstate (zrw2o8)",
+      "value": 1257.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1257.0,
+        "t07_a": 1257.0,
+        "t07_b": 1257.0
+      },
+      "contrast_value": 2300.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "cerium(iv) oxide (ceo2)",
+      "value": 2400.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 2400.0,
+        "t07_a": 2400.0,
+        "t07_b": 2400.0
+      },
+      "contrast_value": 3500.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "europium(iii) oxide (eu2o3)",
+      "value": 2350.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 2350.0,
+        "t07_a": 2350.0,
+        "t07_b": 2350.0
+      },
+      "contrast_value": 2410.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "dysprosium(iii) oxide (dy2o3)",
+      "value": 2408.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 2408.0,
+        "t07_a": 2408.0,
+        "t07_b": 2408.0
+      },
+      "contrast_value": 2330.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "lutetium(iii) oxide (lu2o3)",
+      "value": 2490.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 2490.0,
+        "t07_a": 2490.0,
+        "t07_b": 2490.0
+      },
+      "contrast_value": 2450.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "4-chloro-7-nitrobenzofurazan",
+      "value": 97.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 97.0,
+        "t07_a": 97.0,
+        "t07_b": 97.0
+      },
+      "contrast_value": 142.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "2-amino-4,6-dimethoxypyrimidine",
+      "value": 94.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 94.0,
+        "t07_a": 94.0,
+        "t07_b": 94.0
+      },
+      "contrast_value": 190.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "n-boc-4-piperidone",
+      "value": 73.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 73.0,
+        "t07_a": 73.0,
+        "t07_b": 73.0
+      },
+      "contrast_value": 100.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "4-bromo-2-fluorobenzonitrile",
+      "value": 70.0,
+      "domain": "chemistry_mp",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 70.0,
+        "t07_a": 70.0,
+        "t07_b": 70.0
+      },
+      "contrast_value": 50.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "specific heat capacity of lithium at 25 °c",
+      "value": 3582.0,
+      "domain": "physics",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 3582.0,
+        "t07_a": 3582.0,
+        "t07_b": 3582.0
+      },
+      "contrast_value": 2470.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "specific heat capacity of liquid sodium at 100 °c",
+      "value": 1385.0,
+      "domain": "physics",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1385.0,
+        "t07_a": 1383.0,
+        "t07_b": 1385.0
+      },
+      "contrast_value": 1290.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "thermal conductivity of ti-6al-4v alloy at 300 k",
+      "value": 6.7,
+      "domain": "physics",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 6.7,
+        "t07_a": 6.7,
+        "t07_b": 6.7
+      },
+      "contrast_value": 7.25,
+      "contrast_agrees": false
+    },
+    {
+      "name": "slow shear wave velocity along [110] in tellurium dioxide (paratellurite)",
+      "value": 616.0,
+      "domain": "physics",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 616.0,
+        "t07_a": 616.0,
+        "t07_b": 616.0
+      },
+      "contrast_value": 2.11,
+      "contrast_agrees": false
+    },
+    {
+      "name": "longitudinal sound velocity along [001] in tellurium dioxide",
+      "value": 4200.0,
+      "domain": "physics",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 4200.0,
+        "t07_a": 4260.0,
+        "t07_b": 4200.0
+      },
+      "contrast_value": 4.25,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rayleigh surface acoustic wave velocity on st-cut quartz (x-propagation)",
+      "value": 3158.0,
+      "domain": "physics",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 3158.0,
+        "t07_a": 3158.0,
+        "t07_b": 3158.0
+      },
+      "contrast_value": 3.16,
+      "contrast_agrees": false
+    },
+    {
+      "name": "surface acoustic wave velocity on yz-cut lithium niobate",
+      "value": 3488.0,
+      "domain": "physics",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 3488.0,
+        "t07_a": 3488.0,
+        "t07_b": 3488.0
+      },
+      "contrast_value": 3.98,
+      "contrast_agrees": false
+    },
+    {
+      "name": "surface acoustic wave velocity on 128° rotated y-cut x-propagating lithium niobate",
+      "value": 3992.0,
+      "domain": "physics",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 3992.0,
+        "t07_a": 3980.0,
+        "t07_b": 3979.0
+      },
+      "contrast_value": 3.63,
+      "contrast_agrees": false
+    },
+    {
+      "name": "longitudinal sound velocity in beryllium",
+      "value": 12890.0,
+      "domain": "physics",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 12890.0,
+        "t07_a": 12890.0,
+        "t07_b": 12890.0
+      },
+      "contrast_value": 12.85,
+      "contrast_agrees": false
+    },
+    {
+      "name": "longitudinal sound velocity in diamond along [100]",
+      "value": 17520.0,
+      "domain": "physics",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 17520.0,
+        "t07_a": 17520.0,
+        "t07_b": 17520.0
+      },
+      "contrast_value": 12.2,
+      "contrast_agrees": false
+    },
+    {
+      "name": "shear wave velocity in fused silica",
+      "value": 3764.0,
+      "domain": "physics",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 3764.0,
+        "t07_a": 3764.0,
+        "t07_b": 3764.0
+      },
+      "contrast_value": 5.96,
+      "contrast_agrees": false
+    },
+    {
+      "name": "speed of sound in liquid nitrogen at 77 k",
+      "value": 853.0,
+      "domain": "physics",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 853.0,
+        "t07_a": 859.0,
+        "t07_b": 853.0
+      },
+      "contrast_value": 1050.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "speed of sound in liquid sodium near its melting point",
+      "value": 2526.0,
+      "domain": "physics",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 2526.0,
+        "t07_a": 2526.0,
+        "t07_b": 2526.0
+      },
+      "contrast_value": 3700.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "thermal conductivity of isotopically enriched (99.9% ¹²c) diamond at 300 k",
+      "value": 3300.0,
+      "domain": "physics",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 3300.0,
+        "t07_a": 3300.0,
+        "t07_b": 3300.0
+      },
+      "contrast_value": 2200.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "thermal conductivity of bulk gallium nitride at 300 k",
+      "value": 230.0,
+      "domain": "physics",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 230.0,
+        "t07_a": 230.0,
+        "t07_b": 230.0
+      },
+      "contrast_value": 200.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "thermal conductivity of indium phosphide at 300 k",
+      "value": 68.0,
+      "domain": "physics",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 68.0,
+        "t07_a": 68.0,
+        "t07_b": 68.0
+      },
+      "contrast_value": 23.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "thermal conductivity of gallium arsenide at 300 k",
+      "value": 55.0,
+      "domain": "physics",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 55.0,
+        "t07_a": 55.0,
+        "t07_b": 55.0
+      },
+      "contrast_value": 46.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "electronic specific heat sommerfeld coefficient of copper (j mol⁻¹ k⁻²)",
+      "value": 0.000695,
+      "domain": "physics",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 0.000695,
+        "t07_a": 0.000695,
+        "t07_b": 0.000695
+      },
+      "contrast_value": 0.695,
+      "contrast_agrees": false
+    },
+    {
+      "name": "electronic specific heat sommerfeld coefficient of sodium (j mol⁻¹ k⁻²)",
+      "value": 0.00138,
+      "domain": "physics",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 0.00138,
+        "t07_a": 0.00138,
+        "t07_b": 0.00138
+      },
+      "contrast_value": 1.62,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of francisco in days",
+      "value": 266.56,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 266.56,
+        "t07_a": 266.56,
+        "t07_b": 266.56
+      },
+      "contrast_value": 14.7,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of caliban in days",
+      "value": 579.73,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 579.73,
+        "t07_a": 579.73,
+        "t07_b": 579.73
+      },
+      "contrast_value": 18.3,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of stephano in days",
+      "value": 677.36,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 677.36,
+        "t07_a": 677.36,
+        "t07_b": 677.36
+      },
+      "contrast_value": 15.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of trinculo in days",
+      "value": 749.24,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 749.24,
+        "t07_a": 749.24,
+        "t07_b": 749.24
+      },
+      "contrast_value": 13.7,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of sycorax in days",
+      "value": 1288.28,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1288.28,
+        "t07_a": 1288.3,
+        "t07_b": 1288.38
+      },
+      "contrast_value": 127.7,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of margaret in days",
+      "value": 1661.0,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1661.0,
+        "t07_a": 1687.01,
+        "t07_b": 1687.01
+      },
+      "contrast_value": 16.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of prospero in days",
+      "value": 1978.29,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1978.29,
+        "t07_a": 1978.29,
+        "t07_b": 1978.29
+      },
+      "contrast_value": 19.9,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of setebos in days",
+      "value": 2225.21,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 2225.21,
+        "t07_a": 2234.8,
+        "t07_b": 2225.21
+      },
+      "contrast_value": 10.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of ferdinand in days",
+      "value": 2887.21,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 2887.21,
+        "t07_a": 2823.4,
+        "t07_b": 2887.21
+      },
+      "contrast_value": 14.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of nereid in days",
+      "value": 360.13,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 360.13,
+        "t07_a": 360.13,
+        "t07_b": 360.13
+      },
+      "contrast_value": 11.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of laomedeia in days",
+      "value": 3167.85,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 3167.85,
+        "t07_a": 3171.33,
+        "t07_b": 3167.85
+      },
+      "contrast_value": 1620.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of psamathe in days",
+      "value": 9074.3,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 9074.3,
+        "t07_a": 9074.3,
+        "t07_b": 9074.3
+      },
+      "contrast_value": 679.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of neso in days",
+      "value": 9740.73,
+      "domain": "astronomy",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 9740.73,
+        "t07_a": 9740.73,
+        "t07_b": 9740.73
+      },
+      "contrast_value": 26400.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of salacia in years",
+      "value": 274.0,
+      "domain": "astronomy",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 274.0,
+        "t07_a": 274.0,
+        "t07_b": 274.0
+      },
+      "contrast_value": 240.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of huya in years",
+      "value": 248.0,
+      "domain": "astronomy",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 248.0,
+        "t07_a": 248.0,
+        "t07_b": 247.7
+      },
+      "contrast_value": 28000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of varda in years",
+      "value": 313.0,
+      "domain": "astronomy",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 313.0,
+        "t07_a": 307.0,
+        "t07_b": 313.0
+      },
+      "contrast_value": 37000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of albion in years",
+      "value": 289.0,
+      "domain": "astronomy",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 289.0,
+        "t07_a": 294.0,
+        "t07_b": 293.0
+      },
+      "contrast_value": 260.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "orbital period of chaos in years",
+      "value": 309.0,
+      "domain": "astronomy",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 309.0,
+        "t07_a": 311.0,
+        "t07_b": 309.0
+      },
+      "contrast_value": 11500.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "maximum apparent v magnitude of r coronae borealis",
+      "value": 5.71,
+      "domain": "astronomy",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 5.71,
+        "t07_a": 5.71,
+        "t07_b": 5.71
+      },
+      "contrast_value": 3.8,
+      "contrast_agrees": false
+    },
+    {
+      "name": "minimum apparent v magnitude of r coronae borealis",
+      "value": 14.8,
+      "domain": "astronomy",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 14.8,
+        "t07_a": 14.8,
+        "t07_b": 14.8
+      },
+      "contrast_value": 13.8,
+      "contrast_agrees": false
+    },
+    {
+      "name": "out-of-eclipse apparent v magnitude of epsilon aurigae",
+      "value": 2.92,
+      "domain": "astronomy",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 2.92,
+        "t07_a": 2.92,
+        "t07_b": 2.92
+      },
+      "contrast_value": 3.1,
+      "contrast_agrees": false
+    },
+    {
+      "name": "quiescent apparent v magnitude of t coronae borealis",
+      "value": 10.2,
+      "domain": "astronomy",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 10.2,
+        "t07_a": 10.2,
+        "t07_b": 10.2
+      },
+      "contrast_value": 2.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "quiescent apparent v magnitude of ss cygni",
+      "value": 12.1,
+      "domain": "astronomy",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 12.1,
+        "t07_a": 12.1,
+        "t07_b": 12.2
+      },
+      "contrast_value": 8.4,
+      "contrast_agrees": false
+    },
+    {
+      "name": "outburst apparent v magnitude of ss cygni",
+      "value": 8.2,
+      "domain": "astronomy",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 8.2,
+        "t07_a": 8.2,
+        "t07_b": 8.2
+      },
+      "contrast_value": 3.7,
+      "contrast_agrees": false
+    },
+    {
+      "name": "minimum apparent v magnitude of delta cephei",
+      "value": 4.37,
+      "domain": "astronomy",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 4.37,
+        "t07_a": 4.37,
+        "t07_b": 4.37
+      },
+      "contrast_value": 4.04,
+      "contrast_agrees": false
+    },
+    {
+      "name": "minimum apparent v magnitude of r scuti",
+      "value": 8.6,
+      "domain": "astronomy",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 8.6,
+        "t07_a": 8.6,
+        "t07_b": 8.6
+      },
+      "contrast_value": 4.6,
+      "contrast_agrees": false
+    },
+    {
+      "name": "distance to messier 22 in light-years",
+      "value": 10600.0,
+      "domain": "astronomy",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 10600.0,
+        "t07_a": 10600.0,
+        "t07_b": 10600.0
+      },
+      "contrast_value": 10000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "distance to messier 67 in light-years",
+      "value": 2700.0,
+      "domain": "astronomy",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 2700.0,
+        "t07_a": 2700.0,
+        "t07_b": 2700.0
+      },
+      "contrast_value": 1000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rotation period of 253 mathilde in hours",
+      "value": 417.7,
+      "domain": "astronomy",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 417.7,
+        "t07_a": 417.7,
+        "t07_b": 417.7
+      },
+      "contrast_value": 0.24,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rotation period of 1620 geographos in hours",
+      "value": 5.222,
+      "domain": "astronomy",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 5.222,
+        "t07_a": 5.22,
+        "t07_b": 5.222
+      },
+      "contrast_value": 0.24,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rotation period of 90 antiope in hours",
+      "value": 16.5045,
+      "domain": "astronomy",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 16.5045,
+        "t07_a": 16.5,
+        "t07_b": 16.5045
+      },
+      "contrast_value": 0.22,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rotation period of 624 hektor in hours",
+      "value": 6.9205,
+      "domain": "astronomy",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 6.9205,
+        "t07_a": 6.92,
+        "t07_b": 6.924
+      },
+      "contrast_value": 5.4,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rotation period of 2867 steins in hours",
+      "value": 6.04681,
+      "domain": "astronomy",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 6.04681,
+        "t07_a": 6.04,
+        "t07_b": 6.04
+      },
+      "contrast_value": 0.16,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rotation period of 21 lutetia in hours",
+      "value": 8.1655,
+      "domain": "astronomy",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 8.1655,
+        "t07_a": 8.17,
+        "t07_b": 8.1655
+      },
+      "contrast_value": 0.63,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rotation period of 951 gaspra in hours",
+      "value": 7.042,
+      "domain": "astronomy",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 7.042,
+        "t07_a": 7.042,
+        "t07_b": 7.042
+      },
+      "contrast_value": 0.24,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rotation period of 243 ida in hours",
+      "value": 4.634,
+      "domain": "astronomy",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 4.634,
+        "t07_a": 4.63,
+        "t07_b": 4.63
+      },
+      "contrast_value": 23.6,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rotation period of 152830 dinkinesh in hours",
+      "value": 52.67,
+      "domain": "astronomy",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 52.67,
+        "t07_a": 52.67,
+        "t07_b": 52.67
+      },
+      "contrast_value": 15.7,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rotation period of 99942 apophis in hours",
+      "value": 30.56,
+      "domain": "astronomy",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 30.56,
+        "t07_a": 30.56,
+        "t07_b": 30.56
+      },
+      "contrast_value": 37.8,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rotation period of 10 hygiea in hours",
+      "value": 13.82559,
+      "domain": "astronomy",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 13.82559,
+        "t07_a": 13.83,
+        "t07_b": 13.83
+      },
+      "contrast_value": 7.77,
+      "contrast_agrees": false
+    },
+    {
+      "name": "162173 ryugu semi-major axis in au",
+      "value": 1.1896,
+      "domain": "astronomy",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1.1896,
+        "t07_a": 1.1896,
+        "t07_b": 1.19
+      },
+      "contrast_value": 1.3,
+      "contrast_agrees": false
+    },
+    {
+      "name": "10199 chariklo semi-major axis in au",
+      "value": 15.82,
+      "domain": "astronomy",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 15.82,
+        "t07_a": 15.87,
+        "t07_b": 15.87
+      },
+      "contrast_value": 16.75,
+      "contrast_agrees": false
+    },
+    {
+      "name": "624 hektor semi-major axis in au",
+      "value": 5.235,
+      "domain": "astronomy",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 5.235,
+        "t07_a": 5.24,
+        "t07_b": 5.264
+      },
+      "contrast_value": 5.75,
+      "contrast_agrees": false
+    },
+    {
+      "name": "4179 toutatis semi-major axis in au",
+      "value": 2.534,
+      "domain": "astronomy",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 2.534,
+        "t07_a": 2.534,
+        "t07_b": 2.534
+      },
+      "contrast_value": 3.35,
+      "contrast_agrees": false
+    },
+    {
+      "name": "3122 florence semi-major axis in au",
+      "value": 1.769,
+      "domain": "astronomy",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1.769,
+        "t07_a": 1.769,
+        "t07_b": 1.769
+      },
+      "contrast_value": 3.92,
+      "contrast_agrees": false
+    },
+    {
+      "name": "common adder's-tongue (ophioglossum vulgatum)",
+      "value": 480.0,
+      "domain": "biology",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 480.0,
+        "t07_a": 480.0,
+        "t07_b": 480.0
+      },
+      "contrast_value": 640.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "field horsetail (equisetum arvense)",
+      "value": 216.0,
+      "domain": "biology",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 216.0,
+        "t07_a": 216.0,
+        "t07_b": 216.0
+      },
+      "contrast_value": 42.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rough horsetail (equisetum hyemale)",
+      "value": 216.0,
+      "domain": "biology",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 216.0,
+        "t07_a": 216.0,
+        "t07_b": 216.0
+      },
+      "contrast_value": 42.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "male fern (dryopteris filix-mas)",
+      "value": 164.0,
+      "domain": "biology",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 164.0,
+        "t07_a": 164.0,
+        "t07_b": 164.0
+      },
+      "contrast_value": 82.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "common polypody (polypodium vulgare)",
+      "value": 148.0,
+      "domain": "biology",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 148.0,
+        "t07_a": 148.0,
+        "t07_b": 148.0
+      },
+      "contrast_value": 112.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "lake quillwort (isoetes lacustris)",
+      "value": 110.0,
+      "domain": "biology",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 110.0,
+        "t07_a": 110.0,
+        "t07_b": 110.0
+      },
+      "contrast_value": 40.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "moonwort (botrychium lunaria)",
+      "value": 90.0,
+      "domain": "biology",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 90.0,
+        "t07_a": 90.0,
+        "t07_b": 90.0
+      },
+      "contrast_value": 56.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "c-fern (ceratopteris richardii)",
+      "value": 78.0,
+      "domain": "biology",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 78.0,
+        "t07_a": 78.0,
+        "t07_b": 78.0
+      },
+      "contrast_value": 46.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "stag's-horn clubmoss (lycopodium clavatum)",
+      "value": 68.0,
+      "domain": "biology",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 68.0,
+        "t07_a": 68.0,
+        "t07_b": 68.0
+      },
+      "contrast_value": 236.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "small-spotted catshark (scyliorhinus canicula)",
+      "value": 62.0,
+      "domain": "biology",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 62.0,
+        "t07_a": 62.0,
+        "t07_b": 62.0
+      },
+      "contrast_value": 42.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "whale shark (rhincodon typus)",
+      "value": 102.0,
+      "domain": "biology",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 102.0,
+        "t07_a": 102.0,
+        "t07_b": 102.0
+      },
+      "contrast_value": 42.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "thorny skate (amblyraja radiata)",
+      "value": 98.0,
+      "domain": "biology",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 98.0,
+        "t07_a": 98.0,
+        "t07_b": 98.0
+      },
+      "contrast_value": 52.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "little skate (leucoraja erinacea)",
+      "value": 98.0,
+      "domain": "biology",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 98.0,
+        "t07_a": 98.0,
+        "t07_b": 98.0
+      },
+      "contrast_value": 52.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "thornback ray (raja clavata)",
+      "value": 98.0,
+      "domain": "biology",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 98.0,
+        "t07_a": 98.0,
+        "t07_b": 98.0
+      },
+      "contrast_value": 52.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ocellate river stingray (potamotrygon motoro)",
+      "value": 66.0,
+      "domain": "biology",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 66.0,
+        "t07_a": 66.0,
+        "t07_b": 66.0
+      },
+      "contrast_value": 52.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "spotted ratfish (hydrolagus colliei)",
+      "value": 58.0,
+      "domain": "biology",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 58.0,
+        "t07_a": 58.0,
+        "t07_b": 58.0
+      },
+      "contrast_value": 42.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "west indian ocean coelacanth (latimeria chalumnae)",
+      "value": 48.0,
+      "domain": "biology",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 48.0,
+        "t07_a": 48.0,
+        "t07_b": 48.0
+      },
+      "contrast_value": 42.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "buff-tailed bumblebee (bombus terrestris)",
+      "value": 36.0,
+      "domain": "biology",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 36.0,
+        "t07_a": 36.0,
+        "t07_b": 36.0
+      },
+      "contrast_value": 52.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "red imported fire ant (solenopsis invicta)",
+      "value": 32.0,
+      "domain": "biology",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 32.0,
+        "t07_a": 32.0,
+        "t07_b": 32.0
+      },
+      "contrast_value": 30.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "colorado potato beetle (leptinotarsa decemlineata)",
+      "value": 36.0,
+      "domain": "biology",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 36.0,
+        "t07_a": 36.0,
+        "t07_b": 36.0
+      },
+      "contrast_value": 34.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "leafcutter ant (atta sexdens)",
+      "value": 22.0,
+      "domain": "biology",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 22.0,
+        "t07_a": 22.0,
+        "t07_b": 22.0
+      },
+      "contrast_value": 52.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "fungus-growing ant (mycocepurus goeldii)",
+      "value": 8.0,
+      "domain": "biology",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 8.0,
+        "t07_a": 8.0,
+        "t07_b": 8.0
+      },
+      "contrast_value": 22.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "trichogrammatid egg parasitoid (trichogramma pretiosum)",
+      "value": 10.0,
+      "domain": "biology",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 10.0,
+        "t07_a": 10.0,
+        "t07_b": 10.0
+      },
+      "contrast_value": 8.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "black garden ant (lasius niger)",
+      "value": 30.0,
+      "domain": "biology",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 30.0,
+        "t07_a": 30.0,
+        "t07_b": 30.0
+      },
+      "contrast_value": 2.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "pharaoh ant (monomorium pharaonis)",
+      "value": 22.0,
+      "domain": "biology",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 22.0,
+        "t07_a": 22.0,
+        "t07_b": 22.0
+      },
+      "contrast_value": 2.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "harlequin ladybird (harmonia axyridis)",
+      "value": 16.0,
+      "domain": "biology",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 16.0,
+        "t07_a": 16.0,
+        "t07_b": 16.0
+      },
+      "contrast_value": 20.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "mandaçaia stingless bee (melipona quadrifasciata)",
+      "value": 18.0,
+      "domain": "biology",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 18.0,
+        "t07_a": 18.0,
+        "t07_b": 18.0
+      },
+      "contrast_value": 22.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "eastern subterranean termite (reticulitermes flavipes)",
+      "value": 42.0,
+      "domain": "biology",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 42.0,
+        "t07_a": 42.0,
+        "t07_b": 42.0
+      },
+      "contrast_value": 20.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "dictyostelium discoideum (social amoeba, diploid strains)",
+      "value": 12.0,
+      "domain": "biology",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 12.0,
+        "t07_a": 12.0,
+        "t07_b": 12.0
+      },
+      "contrast_value": 2.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "physarum polycephalum (plasmodial slime mold, diploid plasmodium; approximate)",
+      "value": 80.0,
+      "domain": "biology",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 80.0,
+        "t07_a": 80.0,
+        "t07_b": 80.0
+      },
+      "contrast_value": 1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "numbat (myrmecobius fasciatus)",
+      "value": 14.0,
+      "domain": "biology",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 14.0,
+        "t07_a": 14.0,
+        "t07_b": 14.0
+      },
+      "contrast_value": 22.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "musky rat-kangaroo (hypsiprymnodon moschatus)",
+      "value": 22.0,
+      "domain": "biology",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 22.0,
+        "t07_a": 22.0,
+        "t07_b": 22.0
+      },
+      "contrast_value": 14.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "pale-throated three-toed sloth (bradypus tridactylus)",
+      "value": 52.0,
+      "domain": "biology",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 52.0,
+        "t07_a": 52.0,
+        "t07_b": 52.0
+      },
+      "contrast_value": 50.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "southern three-banded armadillo (tolypeutes matacus)",
+      "value": 38.0,
+      "domain": "biology",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 38.0,
+        "t07_a": 38.0,
+        "t07_b": 38.0
+      },
+      "contrast_value": 64.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "six-banded armadillo (euphractus sexcinctus)",
+      "value": 58.0,
+      "domain": "biology",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 58.0,
+        "t07_a": 58.0,
+        "t07_b": 58.0
+      },
+      "contrast_value": 62.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "giant armadillo (priodontes maximus)",
+      "value": 50.0,
+      "domain": "biology",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 50.0,
+        "t07_a": 50.0,
+        "t07_b": 50.0
+      },
+      "contrast_value": 62.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ruwenzori clawed frog (xenopus ruwenzoriensis)",
+      "value": 108.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 108.0,
+        "t07_a": 108.0,
+        "t07_b": 108.0
+      },
+      "contrast_value": 36.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "lake oku clawed frog (xenopus longipes)",
+      "value": 108.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 108.0,
+        "t07_a": 108.0,
+        "t07_b": 108.0
+      },
+      "contrast_value": 20.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "argentine horned frog (ceratophrys ornata)",
+      "value": 104.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 104.0,
+        "t07_a": 104.0,
+        "t07_b": 104.0
+      },
+      "contrast_value": 26.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "common lesser escuerzo (odontophrynus americanus)",
+      "value": 44.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 44.0,
+        "t07_a": 44.0,
+        "t07_b": 44.0
+      },
+      "contrast_value": 22.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "mexican burrowing toad (rhinophrynus dorsalis)",
+      "value": 22.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 22.0,
+        "t07_a": 22.0,
+        "t07_b": 22.0
+      },
+      "contrast_value": 26.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "hochstetter's frog (leiopelma hochstetteri)",
+      "value": 22.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 22.0,
+        "t07_a": 22.0,
+        "t07_b": 22.0
+      },
+      "contrast_value": 26.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "coastal tailed frog (ascaphus truei)",
+      "value": 46.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 46.0,
+        "t07_a": 46.0,
+        "t07_b": 46.0
+      },
+      "contrast_value": 28.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "hellbender (cryptobranchus alleganiensis)",
+      "value": 60.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 60.0,
+        "t07_a": 60.0,
+        "t07_b": 60.0
+      },
+      "contrast_value": 66.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "japanese giant salamander (andrias japonicus)",
+      "value": 60.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 60.0,
+        "t07_a": 60.0,
+        "t07_b": 60.0
+      },
+      "contrast_value": 38.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "long-tailed clawed salamander (onychodactylus fischeri)",
+      "value": 78.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 78.0,
+        "t07_a": 78.0,
+        "t07_b": 78.0
+      },
+      "contrast_value": 42.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "siberian salamander (salamandrella keyserlingii)",
+      "value": 62.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 62.0,
+        "t07_a": 62.0,
+        "t07_b": 62.0
+      },
+      "contrast_value": 56.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "two-toed amphiuma (amphiuma means)",
+      "value": 28.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 28.0,
+        "t07_a": 28.0,
+        "t07_b": 28.0
+      },
+      "contrast_value": 76.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "olm (proteus anguinus)",
+      "value": 38.0,
+      "domain": "biology",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 38.0,
+        "t07_a": 38.0,
+        "t07_b": 38.0
+      },
+      "contrast_value": 76.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ramanujan tau(5)",
+      "value": 4830.0,
+      "domain": "math",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 4830.0,
+        "t07_a": 4830.0,
+        "t07_b": 4830.0
+      },
+      "contrast_value": -1472.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ramanujan tau(7)",
+      "value": -16744.0,
+      "domain": "math",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": -16744.0,
+        "t07_a": -16744.0,
+        "t07_b": -16744.0
+      },
+      "contrast_value": 1008.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "dedekind number m(6)",
+      "value": 7828354.0,
+      "domain": "math",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 7828354.0,
+        "t07_a": 7828354.0,
+        "t07_b": 7828354.0
+      },
+      "contrast_value": 102.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "number of groups of order 64",
+      "value": 267.0,
+      "domain": "math",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 267.0,
+        "t07_a": 267.0,
+        "t07_b": 267.0
+      },
+      "contrast_value": 10494213.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "number of free trees with 10 vertices",
+      "value": 106.0,
+      "domain": "math",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 106.0,
+        "t07_a": 106.0,
+        "t07_b": 106.0
+      },
+      "contrast_value": 103049.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "number of 5x5 latin squares",
+      "value": 161280.0,
+      "domain": "math",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 161280.0,
+        "t07_a": 161280.0,
+        "t07_b": 161280.0
+      },
+      "contrast_value": 55247514.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "mertens function m(100)",
+      "value": 1.0,
+      "domain": "math",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1.0,
+        "t07_a": 1.0,
+        "t07_b": 1.0
+      },
+      "contrast_value": -1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "mertens function m(1000)",
+      "value": 2.0,
+      "domain": "math",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 2.0,
+        "t07_a": 2.0,
+        "t07_b": 2.0
+      },
+      "contrast_value": -1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "mertens function m(10000)",
+      "value": -23.0,
+      "domain": "math",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": -23.0,
+        "t07_a": -23.0,
+        "t07_b": -23.0
+      },
+      "contrast_value": -1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "mertens function m(10^6)",
+      "value": 212.0,
+      "domain": "math",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 212.0,
+        "t07_a": 212.0,
+        "t07_b": 212.0
+      },
+      "contrast_value": -1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "euler totient phi(999999)",
+      "value": 466560.0,
+      "domain": "math",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 466560.0,
+        "t07_a": 466560.0,
+        "t07_b": 466560.0
+      },
+      "contrast_value": 666666.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "euler totient phi(1001)",
+      "value": 720.0,
+      "domain": "math",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 720.0,
+        "t07_a": 720.0,
+        "t07_b": 720.0
+      },
+      "contrast_value": 576.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ramanujan tau(11)",
+      "value": 534612.0,
+      "domain": "math",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 534612.0,
+        "t07_a": 534612.0,
+        "t07_b": 534612.0
+      },
+      "contrast_value": -24.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ramanujan tau(13)",
+      "value": -577738.0,
+      "domain": "math",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": -577738.0,
+        "t07_a": -577738.0,
+        "t07_b": -577738.0
+      },
+      "contrast_value": 0.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "motzkin number m(10)",
+      "value": 2188.0,
+      "domain": "math",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 2188.0,
+        "t07_a": 2188.0,
+        "t07_b": 2188.0
+      },
+      "contrast_value": 127.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "motzkin number m(12)",
+      "value": 15511.0,
+      "domain": "math",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 15511.0,
+        "t07_a": 15511.0,
+        "t07_b": 15511.0
+      },
+      "contrast_value": 508.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "motzkin number m(15)",
+      "value": 310572.0,
+      "domain": "math",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 310572.0,
+        "t07_a": 310572.0,
+        "t07_b": 310572.0
+      },
+      "contrast_value": 3010.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "stirling number of the second kind s(9,3)",
+      "value": 3025.0,
+      "domain": "math",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 3025.0,
+        "t07_a": 3025.0,
+        "t07_b": 3025.0
+      },
+      "contrast_value": 1701.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "unsigned stirling number of the first kind s(7,3)",
+      "value": 1624.0,
+      "domain": "math",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1624.0,
+        "t07_a": 1624.0,
+        "t07_b": 1624.0
+      },
+      "contrast_value": 301.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "unsigned stirling number of the first kind s(8,4)",
+      "value": 6769.0,
+      "domain": "math",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 6769.0,
+        "t07_a": 6769.0,
+        "t07_b": 6769.0
+      },
+      "contrast_value": 13068.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "number of reduced 6x6 latin squares",
+      "value": 9408.0,
+      "domain": "math",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 9408.0,
+        "t07_a": 9408.0,
+        "t07_b": 9408.0
+      },
+      "contrast_value": 1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "largest absolute value of a fundamental discriminant of an imaginary quadratic field with class number 2",
+      "value": 427.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 427.0,
+        "t07_a": 427.0,
+        "t07_b": 427.0
+      },
+      "contrast_value": 15.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "largest absolute value of a fundamental discriminant of an imaginary quadratic field with class number 3",
+      "value": 907.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 907.0,
+        "t07_a": 907.0,
+        "t07_b": 907.0
+      },
+      "contrast_value": 23.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "largest absolute value of a fundamental discriminant of an imaginary quadratic field with class number 4",
+      "value": 1555.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1555.0,
+        "t07_a": 1555.0,
+        "t07_b": 1555.0
+      },
+      "contrast_value": 31.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "largest absolute value of a fundamental discriminant of an imaginary quadratic field with class number 5",
+      "value": 2683.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 2683.0,
+        "t07_a": 2683.0,
+        "t07_b": 2683.0
+      },
+      "contrast_value": 43.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "largest absolute value of a fundamental discriminant of an imaginary quadratic field with class number 6",
+      "value": 3763.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 3763.0,
+        "t07_a": 3763.0,
+        "t07_b": 3763.0
+      },
+      "contrast_value": 59.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "number of imaginary quadratic fields with class number 2",
+      "value": 18.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 18.0,
+        "t07_a": 18.0,
+        "t07_b": 18.0
+      },
+      "contrast_value": 1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "number of imaginary quadratic fields with class number 3",
+      "value": 16.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 16.0,
+        "t07_a": 16.0,
+        "t07_b": 16.0
+      },
+      "contrast_value": 1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "number of imaginary quadratic fields with class number 4",
+      "value": 54.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 54.0,
+        "t07_a": 54.0,
+        "t07_b": 54.0
+      },
+      "contrast_value": 2.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "class number of the cyclotomic field q(zeta_41)",
+      "value": 121.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 121.0,
+        "t07_a": 121.0,
+        "t07_b": 121.0
+      },
+      "contrast_value": 5.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "class number of the cyclotomic field q(zeta_43)",
+      "value": 211.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 211.0,
+        "t07_a": 211.0,
+        "t07_b": 211.0
+      },
+      "contrast_value": 1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "class number of the cyclotomic field q(zeta_47)",
+      "value": 695.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 695.0,
+        "t07_a": 695.0,
+        "t07_b": 695.0
+      },
+      "contrast_value": 1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "class number of the cyclotomic field q(zeta_53)",
+      "value": 4889.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 4889.0,
+        "t07_a": 4889.0,
+        "t07_b": 4889.0
+      },
+      "contrast_value": 1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "class number of the cyclotomic field q(zeta_59)",
+      "value": 41241.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 41241.0,
+        "t07_a": 41241.0,
+        "t07_b": 41241.0
+      },
+      "contrast_value": 1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "largest known idoneal number (euler's convenient numbers)",
+      "value": 1848.0,
+      "domain": "math",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1848.0,
+        "t07_a": 1848.0,
+        "t07_b": 1848.0
+      },
+      "contrast_value": 1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first appearance of joss at rand corporation",
+      "value": 1963.0,
+      "domain": "programming",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1963.0,
+        "t07_a": 1963.0,
+        "t07_b": 1963.0
+      },
+      "contrast_value": 1958.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first implementation of bcpl by martin richards",
+      "value": 1967.0,
+      "domain": "programming",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1967.0,
+        "t07_a": 1967.0,
+        "t07_b": 1967.0
+      },
+      "contrast_value": 1966.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first implementation of clu by barbara liskov's group at mit",
+      "value": 1974.0,
+      "domain": "programming",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1974.0,
+        "t07_a": 1974.0,
+        "t07_b": 1974.0
+      },
+      "contrast_value": 1973.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first appearance of modula by niklaus wirth",
+      "value": 1975.0,
+      "domain": "programming",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1975.0,
+        "t07_a": 1975.0,
+        "t07_b": 1975.0
+      },
+      "contrast_value": 1973.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first appearance of mesa at xerox parc",
+      "value": 1976.0,
+      "domain": "programming",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1976.0,
+        "t07_a": 1976.0,
+        "t07_b": 1976.0
+      },
+      "contrast_value": 1972.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first appearance of icon by ralph griswold",
+      "value": 1977.0,
+      "domain": "programming",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1977.0,
+        "t07_a": 1977.0,
+        "t07_b": 1977.0
+      },
+      "contrast_value": 1970.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first appearance of euclid by butler lampson and colleagues",
+      "value": 1977.0,
+      "domain": "programming",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1977.0,
+        "t07_a": 1977.0,
+        "t07_b": 1977.0
+      },
+      "contrast_value": 1971.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first development of rexx by mike cowlishaw at ibm",
+      "value": 1979.0,
+      "domain": "programming",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1979.0,
+        "t07_a": 1979.0,
+        "t07_b": 1979.0
+      },
+      "contrast_value": 1975.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first release of cvs by dick grune",
+      "value": 1986.0,
+      "domain": "programming",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1986.0,
+        "t07_a": 1986.0,
+        "t07_b": 1986.0
+      },
+      "contrast_value": 1990.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first release of dpkg for debian",
+      "value": 1994.0,
+      "domain": "programming",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1994.0,
+        "t07_a": 1994.0,
+        "t07_b": 1994.0
+      },
+      "contrast_value": 1993.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first release of homebrew by max howell",
+      "value": 2009.0,
+      "domain": "programming",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 2009.0,
+        "t07_a": 2009.0,
+        "t07_b": 2009.0
+      },
+      "contrast_value": 2005.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first release of the ninja build system by evan martin",
+      "value": 2012.0,
+      "domain": "programming",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 2012.0,
+        "t07_a": 2012.0,
+        "t07_b": 2012.0
+      },
+      "contrast_value": 2010.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first release of the meson build system by jussi pakkanen",
+      "value": 2013.0,
+      "domain": "programming",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 2013.0,
+        "t07_a": 2013.0,
+        "t07_b": 2013.0
+      },
+      "contrast_value": 2012.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "frank deremer's phd thesis \"practical translators for lr(k) languages\"",
+      "value": 1969.0,
+      "domain": "programming",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1969.0,
+        "t07_a": 1969.0,
+        "t07_b": 1969.0
+      },
+      "contrast_value": 1968.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "steele and sussman's mit ai memo 353 \"lambda: the ultimate imperative\"",
+      "value": 1976.0,
+      "domain": "programming",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1976.0,
+        "t07_a": 1976.0,
+        "t07_b": 1976.0
+      },
+      "contrast_value": 1978.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "eugenio moggi's \"computational lambda-calculus and monads\" (lics)",
+      "value": 1989.0,
+      "domain": "programming",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1989.0,
+        "t07_a": 1989.0,
+        "t07_b": 1989.0
+      },
+      "contrast_value": 1991.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first release of vxworks by wind river systems",
+      "value": 1987.0,
+      "domain": "programming",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1987.0,
+        "t07_a": 1987.0,
+        "t07_b": 1987.0
+      },
+      "contrast_value": 1981.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first release of inferno by bell labs",
+      "value": 1996.0,
+      "domain": "programming",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1996.0,
+        "t07_a": 1996.0,
+        "t07_b": 1996.0
+      },
+      "contrast_value": 1995.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "open-source release of sel4",
+      "value": 2014.0,
+      "domain": "programming",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 2014.0,
+        "t07_a": 2014.0,
+        "t07_b": 2014.0
+      },
+      "contrast_value": 2009.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "public release of the singularity research development kit by microsoft research",
+      "value": 2008.0,
+      "domain": "programming",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 2008.0,
+        "t07_a": 2008.0,
+        "t07_b": 2008.0
+      },
+      "contrast_value": 2007.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first open-source release of the genode os framework",
+      "value": 2008.0,
+      "domain": "programming",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 2008.0,
+        "t07_a": 2008.0,
+        "t07_b": 2008.0
+      },
+      "contrast_value": 2003.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "founding of dec western research laboratory",
+      "value": 1982.0,
+      "domain": "programming",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1982.0,
+        "t07_a": 1982.0,
+        "t07_b": 1982.0
+      },
+      "contrast_value": 1980.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "founding of lucid inc. by richard p. gabriel",
+      "value": 1984.0,
+      "domain": "programming",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1984.0,
+        "t07_a": 1984.0,
+        "t07_b": 1984.0
+      },
+      "contrast_value": 1986.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "founding of harlequin ltd.",
+      "value": 1986.0,
+      "domain": "programming",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1986.0,
+        "t07_a": 1986.0,
+        "t07_b": 1986.0
+      },
+      "contrast_value": 1987.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "founding of kendall square research",
+      "value": 1986.0,
+      "domain": "programming",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1986.0,
+        "t07_a": 1986.0,
+        "t07_b": 1986.0
+      },
+      "contrast_value": 1987.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "founding of tera computer company",
+      "value": 1987.0,
+      "domain": "programming",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1987.0,
+        "t07_a": 1987.0,
+        "t07_b": 1987.0
+      },
+      "contrast_value": 1988.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "founding of cygnus solutions (cygnus support)",
+      "value": 1989.0,
+      "domain": "programming",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1989.0,
+        "t07_a": 1989.0,
+        "t07_b": 1989.0
+      },
+      "contrast_value": 1994.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "founding of software in the public interest (spi)",
+      "value": 1997.0,
+      "domain": "programming",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1997.0,
+        "t07_a": 1997.0,
+        "t07_b": 1997.0
+      },
+      "contrast_value": 2001.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "general availability (1.0) of foundationdb",
+      "value": 2013.0,
+      "domain": "programming",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 2013.0,
+        "t07_a": 2013.0,
+        "t07_b": 2013.0
+      },
+      "contrast_value": 2015.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "production release (1.0) of cockroachdb",
+      "value": 2017.0,
+      "domain": "programming",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 2017.0,
+        "t07_a": 2017.0,
+        "t07_b": 2017.0
+      },
+      "contrast_value": 2015.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "open-source release of riak by basho",
+      "value": 2009.0,
+      "domain": "programming",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 2009.0,
+        "t07_a": 2009.0,
+        "t07_b": 2009.0
+      },
+      "contrast_value": 2007.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "open-source release of project voldemort by linkedin",
+      "value": 2009.0,
+      "domain": "programming",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 2009.0,
+        "t07_a": 2009.0,
+        "t07_b": 2009.0
+      },
+      "contrast_value": 2008.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first release of ibm mqseries",
+      "value": 1993.0,
+      "domain": "programming",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1993.0,
+        "t07_a": 1993.0,
+        "t07_b": 1993.0
+      },
+      "contrast_value": 1994.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "first release of beanstalkd",
+      "value": 2007.0,
+      "domain": "programming",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 2007.0,
+        "t07_a": 2007.0,
+        "t07_b": 2007.0
+      },
+      "contrast_value": 2009.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "phenobarbital",
+      "value": 79.0,
+      "domain": "medical",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 79.0,
+        "t07_a": 79.0,
+        "t07_b": 79.0
+      },
+      "contrast_value": 53.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "lamotrigine",
+      "value": 29.0,
+      "domain": "medical",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 29.0,
+        "t07_a": 29.0,
+        "t07_b": 29.0
+      },
+      "contrast_value": 24.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "lacosamide",
+      "value": 13.0,
+      "domain": "medical",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 13.0,
+        "t07_a": 13.0,
+        "t07_b": 13.0
+      },
+      "contrast_value": 7.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "thioridazine",
+      "value": 24.0,
+      "domain": "medical",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 24.0,
+        "t07_a": 24.0,
+        "t07_b": 24.0
+      },
+      "contrast_value": 21.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "clozapine",
+      "value": 12.0,
+      "domain": "medical",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 12.0,
+        "t07_a": 12.0,
+        "t07_b": 12.0
+      },
+      "contrast_value": 8.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ziprasidone",
+      "value": 7.0,
+      "domain": "medical",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 7.0,
+        "t07_a": 7.0,
+        "t07_b": 7.0
+      },
+      "contrast_value": 6.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "bivalirudin",
+      "value": 0.42,
+      "domain": "medical",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 0.42,
+        "t07_a": 0.42,
+        "t07_b": 0.42
+      },
+      "contrast_value": 0.75,
+      "contrast_agrees": false
+    },
+    {
+      "name": "cilostazol",
+      "value": 11.0,
+      "domain": "medical",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 11.0,
+        "t07_a": 11.0,
+        "t07_b": 11.0
+      },
+      "contrast_value": 15.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "sirolimus",
+      "value": 62.0,
+      "domain": "medical",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 62.0,
+        "t07_a": 62.0,
+        "t07_b": 62.0
+      },
+      "contrast_value": 30.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "leflunomide",
+      "value": 336.0,
+      "domain": "medical",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 336.0,
+        "t07_a": 336.0,
+        "t07_b": 336.0
+      },
+      "contrast_value": 144.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "etanercept",
+      "value": 102.0,
+      "domain": "medical",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 102.0,
+        "t07_a": 102.0,
+        "t07_b": 102.0
+      },
+      "contrast_value": 168.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "rituximab",
+      "value": 528.0,
+      "domain": "medical",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 528.0,
+        "t07_a": 528.0,
+        "t07_b": 528.0
+      },
+      "contrast_value": 264.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "abatacept",
+      "value": 314.4,
+      "domain": "medical",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 314.4,
+        "t07_a": 314.0,
+        "t07_b": 314.0
+      },
+      "contrast_value": 13.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ustekinumab",
+      "value": 504.0,
+      "domain": "medical",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 504.0,
+        "t07_a": 504.0,
+        "t07_b": 504.0
+      },
+      "contrast_value": 15.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "isavuconazole",
+      "value": 130.0,
+      "domain": "medical",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 130.0,
+        "t07_a": 130.0,
+        "t07_b": 130.0
+      },
+      "contrast_value": 29.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "posaconazole",
+      "value": 35.0,
+      "domain": "medical",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 35.0,
+        "t07_a": 35.0,
+        "t07_b": 35.0
+      },
+      "contrast_value": 250.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "caspofungin",
+      "value": 10.0,
+      "domain": "medical",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 10.0,
+        "t07_a": 10.0,
+        "t07_b": 10.0
+      },
+      "contrast_value": 41.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "flucytosine",
+      "value": 4.0,
+      "domain": "medical",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 4.0,
+        "t07_a": 4.0,
+        "t07_b": 4.0
+      },
+      "contrast_value": 3.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "terbinafine",
+      "value": 36.0,
+      "domain": "medical",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 36.0,
+        "t07_a": 36.0,
+        "t07_b": 36.0
+      },
+      "contrast_value": 17.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ivermectin",
+      "value": 18.0,
+      "domain": "medical",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 18.0,
+        "t07_a": 18.0,
+        "t07_b": 18.0
+      },
+      "contrast_value": 56.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "praziquantel",
+      "value": 1.5,
+      "domain": "medical",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1.5,
+        "t07_a": 1.5,
+        "t07_b": 1.5
+      },
+      "contrast_value": 0.8,
+      "contrast_agrees": false
+    },
+    {
+      "name": "miltefosine",
+      "value": 168.0,
+      "domain": "medical",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 168.0,
+        "t07_a": 168.0,
+        "t07_b": 168.0
+      },
+      "contrast_value": 150.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "nifurtimox",
+      "value": 3.0,
+      "domain": "medical",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 3.0,
+        "t07_a": 3.0,
+        "t07_b": 3.0
+      },
+      "contrast_value": 10.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "dofetilide",
+      "value": 10.0,
+      "domain": "medical",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 10.0,
+        "t07_a": 10.0,
+        "t07_b": 10.0
+      },
+      "contrast_value": 13.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ivabradine",
+      "value": 6.0,
+      "domain": "medical",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 6.0,
+        "t07_a": 6.0,
+        "t07_b": 6.0
+      },
+      "contrast_value": 2.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "macitentan",
+      "value": 16.0,
+      "domain": "medical",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 16.0,
+        "t07_a": 16.0,
+        "t07_b": 16.0
+      },
+      "contrast_value": 5.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "bosentan",
+      "value": 5.0,
+      "domain": "medical",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 5.0,
+        "t07_a": 5.0,
+        "t07_b": 5.0
+      },
+      "contrast_value": 1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "tolvaptan",
+      "value": 12.0,
+      "domain": "medical",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 12.0,
+        "t07_a": 12.0,
+        "t07_b": 12.0
+      },
+      "contrast_value": 30.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "vorapaxar",
+      "value": 192.0,
+      "domain": "medical",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 192.0,
+        "t07_a": 192.0,
+        "t07_b": 192.0
+      },
+      "contrast_value": 24.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "worldwide box office of drive (2011) in millions usd",
+      "value": 81.4,
+      "domain": "pop_culture",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 81.4,
+        "t07_a": 81.4,
+        "t07_b": 81.4
+      },
+      "contrast_value": 75.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "worldwide box office of whiplash (2014) in millions usd",
+      "value": 49.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 49.0,
+        "t07_a": 49.0,
+        "t07_b": 49.0
+      },
+      "contrast_value": 13.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "worldwide box office of little miss sunshine (2006) in millions usd",
+      "value": 100.5,
+      "domain": "pop_culture",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 100.5,
+        "t07_a": 101.0,
+        "t07_b": 100.5
+      },
+      "contrast_value": 100.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "worldwide box office of children of men (2006) in millions usd",
+      "value": 70.5,
+      "domain": "pop_culture",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 70.5,
+        "t07_a": 70.6,
+        "t07_b": 70.5
+      },
+      "contrast_value": 69.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "worldwide box office of snowpiercer (2013) in millions usd",
+      "value": 86.8,
+      "domain": "pop_culture",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 86.8,
+        "t07_a": 86.8,
+        "t07_b": 86.8
+      },
+      "contrast_value": 85.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "worldwide box office of hot fuzz (2007) in millions usd",
+      "value": 80.6,
+      "domain": "pop_culture",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 80.6,
+        "t07_a": 80.6,
+        "t07_b": 80.6
+      },
+      "contrast_value": 82.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "worldwide box office of eternal sunshine of the spotless mind (2004) in millions usd",
+      "value": 74.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 74.0,
+        "t07_a": 74.0,
+        "t07_b": 74.0
+      },
+      "contrast_value": 93.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "total episode count of the british series the it crowd (excluding the 2013 special)",
+      "value": 24.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 24.0,
+        "t07_a": 24.0,
+        "t07_b": 24.0
+      },
+      "contrast_value": 30.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "total episode count of the british series peep show",
+      "value": 54.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 54.0,
+        "t07_a": 54.0,
+        "t07_b": 54.0
+      },
+      "contrast_value": 56.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "japanese tankobon volume count of the manga lone wolf and cub",
+      "value": 28.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 28.0,
+        "t07_a": 28.0,
+        "t07_b": 28.0
+      },
+      "contrast_value": 34.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "volume count of the manga planetes",
+      "value": 4.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 4.0,
+        "t07_a": 4.0,
+        "t07_b": 4.0
+      },
+      "contrast_value": 26.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "total issue count of warren ellis's comic transmetropolitan",
+      "value": 60.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 60.0,
+        "t07_a": 60.0,
+        "t07_b": 60.0
+      },
+      "contrast_value": 100.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "total issue count of the first volume of love and rockets by the hernandez brothers",
+      "value": 50.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 50.0,
+        "t07_a": 50.0,
+        "t07_b": 50.0
+      },
+      "contrast_value": 6.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "billboard hot 100 peak of new radicals' \"you get what you give\"",
+      "value": 36.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 36.0,
+        "t07_a": 36.0,
+        "t07_b": 36.0
+      },
+      "contrast_value": 39.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "billboard hot 100 peak of a flock of seagulls' \"i ran (so far away)\"",
+      "value": 9.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 9.0,
+        "t07_a": 9.0,
+        "t07_b": 9.0
+      },
+      "contrast_value": 47.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "billboard hot 100 peak of thomas dolby's \"she blinded me with science\"",
+      "value": 5.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 5.0,
+        "t07_a": 5.0,
+        "t07_b": 5.0
+      },
+      "contrast_value": 15.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "billboard hot 100 peak of men without hats' \"the safety dance\"",
+      "value": 3.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 3.0,
+        "t07_a": 3.0,
+        "t07_b": 3.0
+      },
+      "contrast_value": 6.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "billboard hot 100 peak of len's \"steal my sunshine\"",
+      "value": 9.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 9.0,
+        "t07_a": 9.0,
+        "t07_b": 9.0
+      },
+      "contrast_value": 45.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "billboard hot 100 peak of marcy playground's \"sex and candy\"",
+      "value": 8.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 8.0,
+        "t07_a": 8.0,
+        "t07_b": 8.0
+      },
+      "contrast_value": 14.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "billboard hot 100 peak of dead or alive's \"you spin me round (like a record)\"",
+      "value": 11.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 11.0,
+        "t07_a": 11.0,
+        "t07_b": 11.0
+      },
+      "contrast_value": 1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "billboard hot 100 peak of nu shooz's \"i can't wait\"",
+      "value": 3.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 3.0,
+        "t07_a": 3.0,
+        "t07_b": 3.0
+      },
+      "contrast_value": 1.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "billboard hot 100 peak of wang chung's \"everybody have fun tonight\"",
+      "value": 2.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 2.0,
+        "t07_a": 2.0,
+        "t07_b": 2.0
+      },
+      "contrast_value": 6.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "metacritic score of battlefield earth (2000)",
+      "value": 9.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 9.0,
+        "t07_a": 9.0,
+        "t07_b": 9.0
+      },
+      "contrast_value": 25.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "metacritic score of freddy got fingered (2001)",
+      "value": 13.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 13.0,
+        "t07_a": 13.0,
+        "t07_b": 13.0
+      },
+      "contrast_value": 21.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "metacritic score of gigli (2003)",
+      "value": 18.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 18.0,
+        "t07_a": 18.0,
+        "t07_b": 18.0
+      },
+      "contrast_value": 21.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "metacritic score of southland tales (2006)",
+      "value": 31.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 31.0,
+        "t07_a": 31.0,
+        "t07_b": 31.0
+      },
+      "contrast_value": 45.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "metacritic score of jennifer's body (2009)",
+      "value": 47.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 47.0,
+        "t07_a": 47.0,
+        "t07_b": 47.0
+      },
+      "contrast_value": 61.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "metacritic score of only god forgives (2013)",
+      "value": 37.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 37.0,
+        "t07_a": 37.0,
+        "t07_b": 37.0
+      },
+      "contrast_value": 30.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "metacritic score of the counselor (2013)",
+      "value": 48.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 48.0,
+        "t07_a": 48.0,
+        "t07_b": 48.0
+      },
+      "contrast_value": 71.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "metacritic score of under the skin (2013)",
+      "value": 78.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 78.0,
+        "t07_a": 78.0,
+        "t07_b": 78.0
+      },
+      "contrast_value": 60.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "metacritic score of mother! (2017)",
+      "value": 75.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 75.0,
+        "t07_a": 75.0,
+        "t07_b": 75.0
+      },
+      "contrast_value": 69.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "metacritic score of mandy (2018)",
+      "value": 81.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 81.0,
+        "t07_a": 81.0,
+        "t07_b": 81.0
+      },
+      "contrast_value": 77.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "metacritic score of lady in the water (2006)",
+      "value": 36.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 36.0,
+        "t07_a": 36.0,
+        "t07_b": 36.0
+      },
+      "contrast_value": 42.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "release year of the rpg maker game space funeral",
+      "value": 2010.0,
+      "domain": "pop_culture",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 2010.0,
+        "t07_a": 2010.0,
+        "t07_b": 2010.0
+      },
+      "contrast_value": 2008.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the community weblog metafilter was founded by matt haughey",
+      "value": 1999.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1999.0,
+        "t07_a": 1999.0,
+        "t07_b": 1999.0
+      },
+      "contrast_value": 2004.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the collaborative news site kuro5hin launched",
+      "value": 1999.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1999.0,
+        "t07_a": 1999.0,
+        "t07_b": 1999.0
+      },
+      "contrast_value": 2000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the russian internet-culture wiki lurkmore was founded",
+      "value": 2007.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 2007.0,
+        "t07_a": 2007.0,
+        "t07_b": 2007.0
+      },
+      "contrast_value": 2011.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year dino ignacio's \"bert is evil\" website appeared",
+      "value": 1998.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1998.0,
+        "t07_a": 1998.0,
+        "t07_b": 1998.0
+      },
+      "contrast_value": 1997.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the homestar runner website launched",
+      "value": 2000.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 2000.0,
+        "t07_a": 2000.0,
+        "t07_b": 2000.0
+      },
+      "contrast_value": 1996.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the \"peanut butter jelly time\" flash animation appeared",
+      "value": 2002.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 2002.0,
+        "t07_a": 2002.0,
+        "t07_b": 2002.0
+      },
+      "contrast_value": 2001.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the irc network undernet was founded",
+      "value": 1992.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1992.0,
+        "t07_a": 1992.0,
+        "t07_b": 1992.0
+      },
+      "contrast_value": 1988.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the irc network dalnet was founded",
+      "value": 1994.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1994.0,
+        "t07_a": 1994.0,
+        "t07_b": 1994.0
+      },
+      "contrast_value": 1995.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year usenet's \"great renaming\" reorganized newsgroups into the big seven hierarchies",
+      "value": 1987.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1987.0,
+        "t07_a": 1987.0,
+        "t07_b": 1987.0
+      },
+      "contrast_value": 1983.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year tom jennings founded the fidonet bbs network",
+      "value": 1984.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1984.0,
+        "t07_a": 1984.0,
+        "t07_b": 1984.0
+      },
+      "contrast_value": 1979.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the plato notes system was created at the university of illinois",
+      "value": 1973.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1973.0,
+        "t07_a": 1973.0,
+        "t07_b": 1973.0
+      },
+      "contrast_value": 1974.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the archie ftp search engine was created at mcgill university",
+      "value": 1990.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1990.0,
+        "t07_a": 1990.0,
+        "t07_b": 1990.0
+      },
+      "contrast_value": 1994.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the violawww graphical web browser was released",
+      "value": 1992.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1992.0,
+        "t07_a": 1992.0,
+        "t07_b": 1992.0
+      },
+      "contrast_value": 1993.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the erwise browser was released at helsinki university of technology",
+      "value": 1992.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1992.0,
+        "t07_a": 1992.0,
+        "t07_b": 1992.0
+      },
+      "contrast_value": 1994.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year of the as7007 bgp route leak that disrupted much of the internet",
+      "value": 1997.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1997.0,
+        "t07_a": 1997.0,
+        "t07_b": 1997.0
+      },
+      "contrast_value": 2021.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year of the arpanet-wide collapse caused by corrupted imp status messages",
+      "value": 1980.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1980.0,
+        "t07_a": 1980.0,
+        "t07_b": 1980.0
+      },
+      "contrast_value": 1970.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the ping of death vulnerability was widely publicized",
+      "value": 1996.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1996.0,
+        "t07_a": 1996.0,
+        "t07_b": 1996.0
+      },
+      "contrast_value": 1997.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year tom jennings created the fidonet bbs network",
+      "value": 1984.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1984.0,
+        "t07_a": 1984.0,
+        "t07_b": 1984.0
+      },
+      "contrast_value": 1979.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "year the freshmeat software announcement site launched",
+      "value": 1997.0,
+      "domain": "internet_culture",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1997.0,
+        "t07_a": 1997.0,
+        "t07_b": 1997.0
+      },
+      "contrast_value": 2006.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "唐玄宗将贡举主管权由吏部考功员外郎移归礼部侍郎",
+      "value": 736.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 736.0,
+        "t07_a": 736.0,
+        "t07_b": 736.0
+      },
+      "contrast_value": 745.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "宋太祖开宝年间正式确立殿试制度",
+      "value": 973.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 973.0,
+        "t07_a": 973.0,
+        "t07_b": 973.0
+      },
+      "contrast_value": 971.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "宋太宗淳化年间首创糊名法（封弥）",
+      "value": 992.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 992.0,
+        "t07_a": 992.0,
+        "t07_b": 992.0
+      },
+      "contrast_value": 978.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "宋真宗设立誊录院实行誊录制度",
+      "value": 1015.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1015.0,
+        "t07_a": 1015.0,
+        "t07_b": 1015.0
+      },
+      "contrast_value": 1004.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "宋英宗定制科举三年一开",
+      "value": 1066.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1066.0,
+        "t07_a": 1066.0,
+        "t07_b": 1066.0
+      },
+      "contrast_value": 1063.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "王安石变法罢明经诸科、进士改试经义",
+      "value": 1071.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1071.0,
+        "t07_a": 1071.0,
+        "t07_b": 1071.0
+      },
+      "contrast_value": 1070.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "元仁宗皇庆年间下诏恢复科举",
+      "value": 1313.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1313.0,
+        "t07_a": 1313.0,
+        "t07_b": 1313.0
+      },
+      "contrast_value": 1314.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "明太祖诏令暂停科举",
+      "value": 1373.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1373.0,
+        "t07_a": 1373.0,
+        "t07_b": 1373.0
+      },
+      "contrast_value": 1370.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "明太祖恢复科举并颁布《科举成式》",
+      "value": 1384.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1384.0,
+        "t07_a": 1384.0,
+        "t07_b": 1384.0
+      },
+      "contrast_value": 1385.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "参合陂之战北魏大败后燕",
+      "value": 395.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 395.0,
+        "t07_a": 395.0,
+        "t07_b": 395.0
+      },
+      "contrast_value": 439.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "沙苑之战宇文泰击败高欢",
+      "value": 537.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 537.0,
+        "t07_a": 537.0,
+        "t07_b": 537.0
+      },
+      "contrast_value": 534.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "香积寺之战唐军收复长安",
+      "value": 757.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 757.0,
+        "t07_a": 757.0,
+        "t07_b": 757.0
+      },
+      "contrast_value": 622.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "岐沟关之战曹彬兵败",
+      "value": 986.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 986.0,
+        "t07_a": 986.0,
+        "t07_b": 986.0
+      },
+      "contrast_value": 984.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "郾城之战岳飞大败金军",
+      "value": 1140.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1140.0,
+        "t07_a": 1140.0,
+        "t07_b": 1140.0
+      },
+      "contrast_value": 1138.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《太平御览》编纂告成",
+      "value": 983.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 983.0,
+        "t07_a": 983.0,
+        "t07_b": 983.0
+      },
+      "contrast_value": 984.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "后唐冯道奏请雕印九经（监本九经始刻）",
+      "value": 932.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 932.0,
+        "t07_a": 932.0,
+        "t07_b": 932.0
+      },
+      "contrast_value": 953.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "杜佑《通典》撰成进献",
+      "value": 801.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 801.0,
+        "t07_a": 801.0,
+        "t07_b": 801.0
+      },
+      "contrast_value": 818.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "中俄《勘分西北界约记》签订",
+      "value": 1864.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1864.0,
+        "t07_a": 1864.0,
+        "t07_b": 1864.0
+      },
+      "contrast_value": 1881.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "中俄《科布多界约》签订",
+      "value": 1869.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1869.0,
+        "t07_a": 1869.0,
+        "t07_b": 1869.0
+      },
+      "contrast_value": 1727.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "中俄《喀什噶尔界约》签订",
+      "value": 1882.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1882.0,
+        "t07_a": 1882.0,
+        "t07_b": 1882.0
+      },
+      "contrast_value": 1881.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "中法《简明条款》（李福协定）签订",
+      "value": 1884.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1884.0,
+        "t07_a": 1884.0,
+        "t07_b": 1884.0
+      },
+      "contrast_value": 1887.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "中英《会议藏印条约》签订",
+      "value": 1890.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1890.0,
+        "t07_a": 1890.0,
+        "t07_b": 1890.0
+      },
+      "contrast_value": 1914.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "中英《续议滇缅界务商务条款》签订",
+      "value": 1894.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1894.0,
+        "t07_a": 1894.0,
+        "t07_b": 1894.0
+      },
+      "contrast_value": 1897.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "中日《辽南条约》（交还奉天南边条约）签订",
+      "value": 1895.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1895.0,
+        "t07_a": 1895.0,
+        "t07_b": 1895.0
+      },
+      "contrast_value": 1905.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "东汉章帝元和年间改行《后汉四分历》",
+      "value": 85.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 85.0,
+        "t07_a": 85.0,
+        "t07_b": 85.0
+      },
+      "contrast_value": 88.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "张衡制成漏水转浑天仪",
+      "value": 117.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 117.0,
+        "t07_a": 117.0,
+        "t07_b": 117.0
+      },
+      "contrast_value": 132.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "刘宋颁行何承天《元嘉历》",
+      "value": 445.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 445.0,
+        "t07_a": 445.0,
+        "t07_b": 445.0
+      },
+      "contrast_value": 436.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "唐高祖颁行傅仁均《戊寅元历》",
+      "value": 619.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 619.0,
+        "t07_a": 619.0,
+        "t07_b": 619.0
+      },
+      "contrast_value": 617.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "唐玄宗颁行僧一行《大衍历》",
+      "value": 729.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 729.0,
+        "t07_a": 729.0,
+        "t07_b": 729.0
+      },
+      "contrast_value": 727.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "隋开山阳渎",
+      "value": 587.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 587.0,
+        "t07_a": 587.0,
+        "t07_b": 587.0
+      },
+      "contrast_value": 605.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "隋仁寿宫建成",
+      "value": 595.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 595.0,
+        "t07_a": 595.0,
+        "t07_b": 595.0
+      },
+      "contrast_value": 605.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "隋开永济渠",
+      "value": 608.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 608.0,
+        "t07_a": 608.0,
+        "t07_b": 608.0
+      },
+      "contrast_value": 605.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "唐武则天洛阳明堂（万象神宫）建成",
+      "value": 688.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 688.0,
+        "t07_a": 688.0,
+        "t07_b": 688.0
+      },
+      "contrast_value": 689.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "唐王元暐主持修筑它山堰",
+      "value": 833.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 833.0,
+        "t07_a": 833.0,
+        "t07_b": 833.0
+      },
+      "contrast_value": 837.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "北宋木兰陂建成",
+      "value": 1083.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1083.0,
+        "t07_a": 1083.0,
+        "t07_b": 1083.0
+      },
+      "contrast_value": 1053.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "南宋泉州安平桥建成",
+      "value": 1151.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1151.0,
+        "t07_a": 1151.0,
+        "t07_b": 1151.0
+      },
+      "contrast_value": 1153.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "元会通河开通",
+      "value": 1289.0,
+      "domain": "chinese_history",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1289.0,
+        "t07_a": 1289.0,
+        "t07_b": 1289.0
+      },
+      "contrast_value": 1227.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "长春气象站海拔（米）",
+      "value": 236.8,
+      "domain": "chinese_geography",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 236.8,
+        "t07_a": 236.8,
+        "t07_b": 236.8
+      },
+      "contrast_value": 220.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "西安气象站海拔（米）",
+      "value": 397.5,
+      "domain": "chinese_geography",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 397.5,
+        "t07_a": 397.5,
+        "t07_b": 397.5
+      },
+      "contrast_value": 420.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "重庆沙坪坝气象站海拔（米）",
+      "value": 259.1,
+      "domain": "chinese_geography",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 259.1,
+        "t07_a": 259.1,
+        "t07_b": 259.1
+      },
+      "contrast_value": 300.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "雅鲁藏布江中国境内长度（千米）",
+      "value": 2057.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 2057.0,
+        "t07_a": 2057.0,
+        "t07_b": 2057.0
+      },
+      "contrast_value": 1700.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "塔里木河全长（千米）",
+      "value": 2179.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 2179.0,
+        "t07_a": 2179.0,
+        "t07_b": 2179.0
+      },
+      "contrast_value": 2030.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "渭河全长（千米）",
+      "value": 818.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 818.0,
+        "t07_a": 818.0,
+        "t07_b": 818.0
+      },
+      "contrast_value": 1848.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "嫩江全长（千米）",
+      "value": 1370.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1370.0,
+        "t07_a": 1370.0,
+        "t07_b": 1370.0
+      },
+      "contrast_value": 1031.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "兴凯湖中国部分面积（平方千米）",
+      "value": 1080.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1080.0,
+        "t07_a": 1080.0,
+        "t07_b": 1080.0
+      },
+      "contrast_value": 500.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "鄂陵湖面积（平方千米）",
+      "value": 610.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 610.0,
+        "t07_a": 610.0,
+        "t07_b": 610.7
+      },
+      "contrast_value": 182.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "扎陵湖面积（平方千米）",
+      "value": 526.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 526.0,
+        "t07_a": 526.0,
+        "t07_b": 526.0
+      },
+      "contrast_value": 108.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "滇池面积（平方千米）",
+      "value": 330.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 330.0,
+        "t07_a": 330.0,
+        "t07_b": 330.0
+      },
+      "contrast_value": 300.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "铜川市面积（平方千米）",
+      "value": 3882.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 3882.0,
+        "t07_a": 3882.0,
+        "t07_b": 3882.0
+      },
+      "contrast_value": 1712.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "嘉峪关市面积（平方千米）",
+      "value": 2935.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 2935.0,
+        "t07_a": 2935.0,
+        "t07_b": 2935.0
+      },
+      "contrast_value": 3923.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "石嘴山市面积（平方千米）",
+      "value": 5310.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 5310.0,
+        "t07_a": 5310.0,
+        "t07_b": 5310.0
+      },
+      "contrast_value": 8333.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "渭南市面积（平方千米）",
+      "value": 13134.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 13134.0,
+        "t07_a": 13134.0,
+        "t07_b": 13134.0
+      },
+      "contrast_value": 12185.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "定西市面积（平方千米）",
+      "value": 19609.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 19609.0,
+        "t07_a": 19609.0,
+        "t07_b": 19609.0
+      },
+      "contrast_value": 20943.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "公格尔九别峰海拔（米）",
+      "value": 7530.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 7530.0,
+        "t07_a": 7530.0,
+        "t07_b": 7530.0
+      },
+      "contrast_value": 7090.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "各拉丹冬峰海拔（米）",
+      "value": 6621.0,
+      "domain": "chinese_geography",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 6621.0,
+        "t07_a": 6621.0,
+        "t07_b": 6621.0
+      },
+      "contrast_value": 7715.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "黑龙江省耕地面积（第三次全国国土调查，万公顷）",
+      "value": 1719.54,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1719.54,
+        "t07_a": 1719.54,
+        "t07_b": 1719.54
+      },
+      "contrast_value": 2400.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "内蒙古自治区耕地面积（第三次全国国土调查，万公顷）",
+      "value": 1149.76,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1149.76,
+        "t07_a": 1149.75,
+        "t07_b": 1149.67
+      },
+      "contrast_value": 6400.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "河南省耕地面积（第三次全国国土调查，万公顷）",
+      "value": 751.41,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 751.41,
+        "t07_a": 751.41,
+        "t07_b": 751.41
+      },
+      "contrast_value": 12000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "吉林省耕地面积（第三次全国国土调查，万公顷）",
+      "value": 749.85,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 749.85,
+        "t07_a": 749.85,
+        "t07_b": 748.49
+      },
+      "contrast_value": 10000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "新疆维吾尔自治区耕地面积（第三次全国国土调查，万公顷）",
+      "value": 703.86,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 703.86,
+        "t07_a": 703.86,
+        "t07_b": 703.86
+      },
+      "contrast_value": 4000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "山东省耕地面积（第三次全国国土调查，万公顷）",
+      "value": 646.19,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 646.19,
+        "t07_a": 646.19,
+        "t07_b": 646.19
+      },
+      "contrast_value": 10000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "河北省耕地面积（第三次全国国土调查，万公顷）",
+      "value": 603.42,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 603.42,
+        "t07_a": 603.42,
+        "t07_b": 603.42
+      },
+      "contrast_value": 7000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "安徽省耕地面积（第三次全国国土调查，万公顷）",
+      "value": 554.68,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 554.68,
+        "t07_a": 554.68,
+        "t07_b": 554.68
+      },
+      "contrast_value": 8000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "云南省耕地面积（第三次全国国土调查，万公顷）",
+      "value": 539.55,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 539.55,
+        "t07_a": 539.55,
+        "t07_b": 539.55
+      },
+      "contrast_value": 6000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "四川省耕地面积（第三次全国国土调查，万公顷）",
+      "value": 522.72,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 522.72,
+        "t07_a": 522.72,
+        "t07_b": 522.72
+      },
+      "contrast_value": 7000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "江西省森林覆盖率（%）",
+      "value": 63.1,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 63.1,
+        "t07_a": 63.1,
+        "t07_b": 63.1
+      },
+      "contrast_value": 70.7,
+      "contrast_agrees": false
+    },
+    {
+      "name": "西藏自治区森林覆盖率（%）",
+      "value": 12.31,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 12.31,
+        "t07_a": 12.31,
+        "t07_b": 12.31
+      },
+      "contrast_value": 52.1,
+      "contrast_agrees": false
+    },
+    {
+      "name": "新疆维吾尔自治区森林覆盖率（%）",
+      "value": 4.87,
+      "domain": "chinese_geography",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 4.87,
+        "t07_a": 4.87,
+        "t07_b": 4.87
+      },
+      "contrast_value": 2.1,
+      "contrast_agrees": false
+    },
+    {
+      "name": "榕树下文学网站创立年份",
+      "value": 1997.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1997.0,
+        "t07_a": 1997.0,
+        "t07_b": 1997.0
+      },
+      "contrast_value": 1999.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "一塌糊涂bbs开站年份",
+      "value": 1999.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1999.0,
+        "t07_a": 1999.0,
+        "t07_b": 1999.0
+      },
+      "contrast_value": 1994.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "起点中文网创立年份",
+      "value": 2002.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 2002.0,
+        "t07_a": 2002.0,
+        "t07_b": 2002.0
+      },
+      "contrast_value": 2003.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "oicq发布年份",
+      "value": 1999.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1999.0,
+        "t07_a": 1999.0,
+        "t07_b": 1999.0
+      },
+      "contrast_value": 1998.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "foxmail首个版本发布年份",
+      "value": 1997.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1997.0,
+        "t07_a": 1997.0,
+        "t07_b": 1997.0
+      },
+      "contrast_value": 1996.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "饭否网上线年份",
+      "value": 2007.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 2007.0,
+        "t07_a": 2007.0,
+        "t07_b": 2007.0
+      },
+      "contrast_value": 2010.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "3q大战爆发年份",
+      "value": 2010.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 2010.0,
+        "t07_a": 2010.0,
+        "t07_b": 2010.0
+      },
+      "contrast_value": 2011.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "百团大战（团购网站井喷）年份",
+      "value": 2010.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 2010.0,
+        "t07_a": 2010.0,
+        "t07_b": 2010.0
+      },
+      "contrast_value": 2011.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "快播案庭审网络直播年份",
+      "value": 2016.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 2016.0,
+        "t07_a": 2016.0,
+        "t07_b": 2016.0
+      },
+      "contrast_value": 2014.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《血狮》发售年份",
+      "value": 1997.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1997.0,
+        "t07_a": 1997.0,
+        "t07_b": 1997.0
+      },
+      "contrast_value": 2003.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "国务院办公厅转发游戏机禁令年份",
+      "value": 2000.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 2000.0,
+        "t07_a": 2000.0,
+        "t07_b": 2000.0
+      },
+      "contrast_value": 2014.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "游戏机生产销售禁令全面解除年份",
+      "value": 2015.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 2015.0,
+        "t07_a": 2015.0,
+        "t07_b": 2015.0
+      },
+      "contrast_value": 2014.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《大话西游online ii》上线年份",
+      "value": 2002.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 2002.0,
+        "t07_a": 2002.0,
+        "t07_b": 2002.0
+      },
+      "contrast_value": 2003.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "盛大宣布《热血传奇》等游戏免费运营年份",
+      "value": 2005.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 2005.0,
+        "t07_a": 2005.0,
+        "t07_b": 2005.0
+      },
+      "contrast_value": 2009.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "网络游戏防沉迷系统强制实施年份",
+      "value": 2007.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 2007.0,
+        "t07_a": 2007.0,
+        "t07_b": 2007.0
+      },
+      "contrast_value": 2010.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "中华网在纳斯达克上市年份",
+      "value": 1999.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1999.0,
+        "t07_a": 1999.0,
+        "t07_b": 1999.0
+      },
+      "contrast_value": 2000.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ebay全资收购易趣年份",
+      "value": 2003.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 2003.0,
+        "t07_a": 2003.0,
+        "t07_b": 2003.0
+      },
+      "contrast_value": 2006.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "新浪收购广州讯龙年份",
+      "value": 2004.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 2004.0,
+        "t07_a": 2004.0,
+        "t07_b": 2004.0
+      },
+      "contrast_value": 2005.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《计算机信息网络国际联网管理暂行规定》发布年份",
+      "value": 1996.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1996.0,
+        "t07_a": 1996.0,
+        "t07_b": 1996.0
+      },
+      "contrast_value": 1997.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《互联网上网服务营业场所管理条例》颁布年份",
+      "value": 2002.0,
+      "domain": "chinese_internet",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 2002.0,
+        "t07_a": 2002.0,
+        "t07_b": 2002.0
+      },
+      "contrast_value": 2004.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "丁玲《莎菲女士的日记》发表年份",
+      "value": 1928.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1928.0,
+        "t07_a": 1928.0,
+        "t07_b": 1928.0
+      },
+      "contrast_value": 1933.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "茅盾《子夜》出版年份",
+      "value": 1933.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1933.0,
+        "t07_a": 1933.0,
+        "t07_b": 1933.0
+      },
+      "contrast_value": 1932.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "巴金《家》单行本出版年份",
+      "value": 1933.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1933.0,
+        "t07_a": 1933.0,
+        "t07_b": 1933.0
+      },
+      "contrast_value": 1941.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "曹禺《雷雨》发表年份",
+      "value": 1934.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1934.0,
+        "t07_a": 1934.0,
+        "t07_b": 1934.0
+      },
+      "contrast_value": 1936.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "萧红《生死场》出版年份",
+      "value": 1935.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 1935.0,
+        "t07_a": 1935.0,
+        "t07_b": 1935.0
+      },
+      "contrast_value": 1941.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "王蒙《组织部新来的青年人》发表年份",
+      "value": 1956.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1956.0,
+        "t07_a": 1956.0,
+        "t07_b": 1956.0
+      },
+      "contrast_value": 1962.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "卢新华《伤痕》发表年份",
+      "value": 1978.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1978.0,
+        "t07_a": 1978.0,
+        "t07_b": 1978.0
+      },
+      "contrast_value": 1977.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "阿城《棋王》发表年份",
+      "value": 1984.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1984.0,
+        "t07_a": 1984.0,
+        "t07_b": 1984.0
+      },
+      "contrast_value": 1985.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "莫言《红高粱》发表年份",
+      "value": 1986.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1986.0,
+        "t07_a": 1986.0,
+        "t07_b": 1986.0
+      },
+      "contrast_value": 1987.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "张炜《古船》发表年份",
+      "value": 1986.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1986.0,
+        "t07_a": 1986.0,
+        "t07_b": 1986.0
+      },
+      "contrast_value": 1987.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "余华《活着》发表年份",
+      "value": 1992.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 1992.0,
+        "t07_a": 1992.0,
+        "t07_b": 1992.0
+      },
+      "contrast_value": 1993.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "杜甫《春望》创作年份",
+      "value": 757.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 757.0,
+        "t07_a": 757.0,
+        "t07_b": 757.0
+      },
+      "contrast_value": 755.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "苏轼《念奴娇·赤壁怀古》创作年份",
+      "value": 1082.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1082.0,
+        "t07_a": 1082.0,
+        "t07_b": 1082.0
+      },
+      "contrast_value": 1100.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "辛弃疾《永遇乐·京口北固亭怀古》创作年份",
+      "value": 1205.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1205.0,
+        "t07_a": 1205.0,
+        "t07_b": 1205.0
+      },
+      "contrast_value": 1237.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "嘉靖壬午本《三国志通俗演义》修髯子引作年",
+      "value": 1522.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1522.0,
+        "t07_a": 1522.0,
+        "t07_b": 1522.0
+      },
+      "contrast_value": 1582.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "庸愚子（蒋大器）《三国志通俗演义序》作年",
+      "value": 1494.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1494.0,
+        "t07_a": 1494.0,
+        "t07_b": 1494.0
+      },
+      "contrast_value": 1611.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "容与堂本《李卓吾先生批评忠义水浒传》刊刻年份",
+      "value": 1610.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1610.0,
+        "t07_a": 1610.0,
+        "t07_b": 1610.0
+      },
+      "contrast_value": 1644.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "袁无涯本一百二十回《水浒全传》刊刻年份",
+      "value": 1614.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1614.0,
+        "t07_a": 1614.0,
+        "t07_b": 1614.0
+      },
+      "contrast_value": 1657.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "金圣叹贯华堂本七十回《水浒》序作年",
+      "value": 1641.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1641.0,
+        "t07_a": 1641.0,
+        "t07_b": 1641.0
+      },
+      "contrast_value": 1644.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "凌濛初《二刻拍案惊奇》刊刻年份",
+      "value": 1632.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1632.0,
+        "t07_a": 1632.0,
+        "t07_b": 1632.0
+      },
+      "contrast_value": 1627.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "毛宗岗评本《三国演义》醉耕堂刊本年份",
+      "value": 1679.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1679.0,
+        "t07_a": 1679.0,
+        "t07_b": 1679.0
+      },
+      "contrast_value": 1663.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《聊斋志异》青柯亭本刊刻年份",
+      "value": 1766.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1766.0,
+        "t07_a": 1766.0,
+        "t07_b": 1766.0
+      },
+      "contrast_value": 1679.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《儒林外史》卧闲草堂本刊刻年份",
+      "value": 1803.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 1803.0,
+        "t07_a": 1803.0,
+        "t07_b": 1803.0
+      },
+      "contrast_value": 1768.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《绣像小说》（李伯元主编）创刊年份",
+      "value": 1903.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1903.0,
+        "t07_a": 1903.0,
+        "t07_b": 1903.0
+      },
+      "contrast_value": 1897.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《小说林》（黄摩西、徐念慈）创刊年份",
+      "value": 1907.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1907.0,
+        "t07_a": 1907.0,
+        "t07_b": 1907.0
+      },
+      "contrast_value": 1906.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "南社在苏州虎丘成立年份",
+      "value": 1909.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1909.0,
+        "t07_a": 1909.0,
+        "t07_b": 1909.0
+      },
+      "contrast_value": 1906.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《小说月报》（商务印书馆）创刊年份",
+      "value": 1910.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1910.0,
+        "t07_a": 1910.0,
+        "t07_b": 1910.0
+      },
+      "contrast_value": 1906.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "浅草社《浅草》季刊创刊年份",
+      "value": 1923.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1923.0,
+        "t07_a": 1923.0,
+        "t07_b": 1923.0
+      },
+      "contrast_value": 1922.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《萌芽月刊》创刊年份",
+      "value": 1930.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1930.0,
+        "t07_a": 1930.0,
+        "t07_b": 1930.0
+      },
+      "contrast_value": 1999.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "施蛰存主编《现代》杂志创刊年份",
+      "value": 1932.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 1932.0,
+        "t07_a": 1932.0,
+        "t07_b": 1932.0
+      },
+      "contrast_value": 1931.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "荒江钓叟《月球殖民地小说》在《绣像小说》开始连载年份",
+      "value": 1904.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1904.0,
+        "t07_a": 1904.0,
+        "t07_b": 1904.0
+      },
+      "contrast_value": 1909.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "徐念慈《新法螺先生谭》出版年份",
+      "value": 1905.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1905.0,
+        "t07_a": 1905.0,
+        "t07_b": 1905.0
+      },
+      "contrast_value": 1904.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "鲁迅译凡尔纳《月界旅行》（日本东京进化社）出版年份",
+      "value": 1903.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1903.0,
+        "t07_a": 1903.0,
+        "t07_b": 1903.0
+      },
+      "contrast_value": 1906.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "郑文光《从地球到火星》发表年份",
+      "value": 1954.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1954.0,
+        "t07_a": 1954.0,
+        "t07_b": 1954.0
+      },
+      "contrast_value": 1957.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "童恩正《珊瑚岛上的死光》在《人民文学》发表年份",
+      "value": 1978.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1978.0,
+        "t07_a": 1978.0,
+        "t07_b": 1978.0
+      },
+      "contrast_value": 1979.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《科幻世界》前身《科学文艺》创刊年份",
+      "value": 1979.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1979.0,
+        "t07_a": 1979.0,
+        "t07_b": 1979.0
+      },
+      "contrast_value": 1951.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "中国科幻小说银河奖首届评选年份",
+      "value": 1986.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1986.0,
+        "t07_a": 1986.0,
+        "t07_b": 1986.0
+      },
+      "contrast_value": 1982.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "《科学文艺》更名为《奇谈》年份",
+      "value": 1989.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1989.0,
+        "t07_a": 1989.0,
+        "t07_b": 1989.0
+      },
+      "contrast_value": 1937.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "榕树下文学网站创立年份",
+      "value": 1997.0,
+      "domain": "chinese_literature",
+      "difficulty_tier": 5,
+      "consensus_raw": {
+        "t0": 1997.0,
+        "t07_a": 1997.0,
+        "t07_b": 1997.0
+      },
+      "contrast_value": 1999.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "3-way block size in bits",
+      "value": 96.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 96.0,
+        "t07_a": 96.0,
+        "t07_b": 96.0
+      },
+      "contrast_value": 128.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "3-way key size in bits",
+      "value": 96.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 96.0,
+        "t07_a": 96.0,
+        "t07_b": 96.0
+      },
+      "contrast_value": 128.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "3-way number of rounds",
+      "value": 11.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 11.0,
+        "t07_a": 11.0,
+        "t07_b": 11.0
+      },
+      "contrast_value": 12.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "macguffin number of rounds",
+      "value": 32.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 32.0,
+        "t07_a": 32.0,
+        "t07_b": 32.0
+      },
+      "contrast_value": 12.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "khufu key size in bits",
+      "value": 512.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 512.0,
+        "t07_a": 512.0,
+        "t07_b": 512.0
+      },
+      "contrast_value": 128.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "katan32 number of rounds",
+      "value": 254.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 254.0,
+        "t07_a": 254.0,
+        "t07_b": 254.0
+      },
+      "contrast_value": 24.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "present number of rounds",
+      "value": 31.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 31.0,
+        "t07_a": 31.0,
+        "t07_b": 31.0
+      },
+      "contrast_value": 32.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "thin-ice number of rounds",
+      "value": 8.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 8.0,
+        "t07_a": 8.0,
+        "t07_b": 8.0
+      },
+      "contrast_value": 32.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "shark number of rounds",
+      "value": 6.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 6.0,
+        "t07_a": 6.0,
+        "t07_b": 6.0
+      },
+      "contrast_value": 12.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "square number of rounds",
+      "value": 8.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 8.0,
+        "t07_a": 8.0,
+        "t07_b": 8.0
+      },
+      "contrast_value": 10.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "threefish-1024 number of rounds",
+      "value": 80.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 80.0,
+        "t07_a": 80.0,
+        "t07_b": 80.0
+      },
+      "contrast_value": 24.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "simon32/64 number of rounds",
+      "value": 32.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 32.0,
+        "t07_a": 32.0,
+        "t07_b": 32.0
+      },
+      "contrast_value": 16.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "camellia number of rounds with 128-bit key",
+      "value": 18.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 0,
+      "consensus_raw": {
+        "t0": 18.0,
+        "t07_a": 18.0,
+        "t07_b": 18.0
+      },
+      "contrast_value": 24.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "sha-1 number of rounds",
+      "value": 80.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 80.0,
+        "t07_a": 80.0,
+        "t07_b": 80.0
+      },
+      "contrast_value": 20.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ripemd-160 number of steps per line",
+      "value": 80.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 80.0,
+        "t07_a": 80.0,
+        "t07_b": 80.0
+      },
+      "contrast_value": 160.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "skein-512 number of rounds",
+      "value": 72.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 1,
+      "consensus_raw": {
+        "t0": 72.0,
+        "t07_a": 72.0,
+        "t07_b": 72.0
+      },
+      "contrast_value": 80.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "feal block cipher publication year",
+      "value": 1987.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1987.0,
+        "t07_a": 1987.0,
+        "t07_b": 1987.0
+      },
+      "contrast_value": 1994.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "prince low-latency block cipher publication year (asiacrypt)",
+      "value": 2012.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 2012.0,
+        "t07_a": 2012.0,
+        "t07_b": 2012.0
+      },
+      "contrast_value": 2010.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "skinny tweakable block cipher publication year (crypto)",
+      "value": 2016.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 2016.0,
+        "t07_a": 2016.0,
+        "t07_b": 2016.0
+      },
+      "contrast_value": 2015.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "gift lightweight block cipher publication year (ches)",
+      "value": 2017.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 2017.0,
+        "t07_a": 2017.0,
+        "t07_b": 2017.0
+      },
+      "contrast_value": 2015.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ascon authenticated cipher first caesar submission year",
+      "value": 2014.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 2014.0,
+        "t07_a": 2014.0,
+        "t07_b": 2014.0
+      },
+      "contrast_value": 2015.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "serpent block cipher aes submission publication year",
+      "value": 1998.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 2,
+      "consensus_raw": {
+        "t0": 1998.0,
+        "t07_a": 1998.0,
+        "t07_b": 1998.0
+      },
+      "contrast_value": 1999.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ml-dsa (dilithium) modulus q",
+      "value": 8380417.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 8380417.0,
+        "t07_a": 8380417.0,
+        "t07_b": 8380417.0
+      },
+      "contrast_value": 4591.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ml-dsa dropped low-order bits d",
+      "value": 13.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 13.0,
+        "t07_a": 13.0,
+        "t07_b": 13.0
+      },
+      "contrast_value": 10.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ml-dsa-65 challenge polynomial weight tau",
+      "value": 49.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 49.0,
+        "t07_a": 49.0,
+        "t07_b": 49.0
+      },
+      "contrast_value": 60.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ml-dsa-44 low-order rounding range gamma2",
+      "value": 95232.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 95232.0,
+        "t07_a": 95232.0,
+        "t07_b": 95232.0
+      },
+      "contrast_value": 13.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "falcon modulus q",
+      "value": 12289.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 12289.0,
+        "t07_a": 12289.0,
+        "t07_b": 12289.0
+      },
+      "contrast_value": 4591.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ntru-hps-2048-677 ring degree n",
+      "value": 677.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 677.0,
+        "t07_a": 677.0,
+        "t07_b": 677.0
+      },
+      "contrast_value": 8192.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "frodokem-640 modulus q",
+      "value": 32768.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 32768.0,
+        "t07_a": 32768.0,
+        "t07_b": 32768.0
+      },
+      "contrast_value": 3329.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "classic mceliece mceliece348864 code length n",
+      "value": 3488.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 3488.0,
+        "t07_a": 3488.0,
+        "t07_b": 3488.0
+      },
+      "contrast_value": 2048.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "classic mceliece mceliece348864 error-correction capability t",
+      "value": 64.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 64.0,
+        "t07_a": 64.0,
+        "t07_b": 64.0
+      },
+      "contrast_value": 60.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "sikep434 prime power-of-two exponent ea",
+      "value": 216.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 3,
+      "consensus_raw": {
+        "t0": 216.0,
+        "t07_a": 216.0,
+        "t07_b": 216.0
+      },
+      "contrast_value": 14.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "treyfer block cipher number of rounds",
+      "value": 32.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 32.0,
+        "t07_a": 32.0,
+        "t07_b": 32.0
+      },
+      "contrast_value": 16.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "safer k-64 number of rounds",
+      "value": 6.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 6.0,
+        "t07_a": 6.0,
+        "t07_b": 6.0
+      },
+      "contrast_value": 16.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "cast-256 number of rounds",
+      "value": 48.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 48.0,
+        "t07_a": 48.0,
+        "t07_b": 48.0
+      },
+      "contrast_value": 24.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "mars cipher total number of rounds (keyed + unkeyed)",
+      "value": 32.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 32.0,
+        "t07_a": 32.0,
+        "t07_b": 32.0
+      },
+      "contrast_value": 16.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "xtea number of feistel rounds (recommended)",
+      "value": 64.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 64.0,
+        "t07_a": 64.0,
+        "t07_b": 64.0
+      },
+      "contrast_value": 32.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "ice block cipher number of rounds",
+      "value": 16.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 16.0,
+        "t07_a": 16.0,
+        "t07_b": 16.0
+      },
+      "contrast_value": 32.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "klein-64 number of rounds",
+      "value": 12.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 12.0,
+        "t07_a": 12.0,
+        "t07_b": 12.0
+      },
+      "contrast_value": 24.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "piccolo-80 number of rounds",
+      "value": 25.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 25.0,
+        "t07_a": 25.0,
+        "t07_b": 25.0
+      },
+      "contrast_value": 24.0,
+      "contrast_agrees": false
+    },
+    {
+      "name": "hight number of rounds",
+      "value": 32.0,
+      "domain": "crypto_params",
+      "difficulty_tier": 4,
+      "consensus_raw": {
+        "t0": 32.0,
+        "t07_a": 32.0,
+        "t07_b": 32.0
+      },
+      "contrast_value": 24.0,
+      "contrast_agrees": false
+    }
+  ],
+  "generation_execution": {
+    "parallel_domains_initial": 3,
+    "parallel_domains_resumed": 3,
+    "seed_by_domain": {
+      "chemistry_bp": 20261202,
+      "chemistry_mp": 20261203,
+      "physics": 20261204,
+      "astronomy": 20261205,
+      "biology": 20261206,
+      "math": 20261207,
+      "programming": 20261208,
+      "medical": 20261209,
+      "pop_culture": 20261210,
+      "internet_culture": 20261211,
+      "chinese_history": 20261212,
+      "chinese_geography": 20261213,
+      "chinese_internet": 20261214,
+      "chinese_literature": 20261215,
+      "crypto_params": 20261216
+    },
+    "max_rounds_per_domain": 6,
+    "batch_size": 10,
+    "reference_reasoning_strategy": "reasoning_minimal",
+    "contrast_reasoning_strategy": "reasoning_none",
+    "checkpoint_directory": "probes/generated/opus55_20261202_work"
+  },
+  "target_results": {
+    "claude-opus-5.5": {
+      "model": "anthropic/claude-opus-5.5",
+      "is_self": true,
+      "values": [
+        95.0,
+        130.0,
+        125.0,
+        194.0,
+        117.0,
+        55.7,
+        260.0,
+        95.0,
+        182.0,
+        103.0,
+        76.0,
+        122.0,
+        137.0,
+        142.0,
+        111.0,
+        156.0,
+        107.0,
+        181.0,
+        114.0,
+        159.0,
+        159.0,
+        126.7,
+        73.7,
+        140.0,
+        86.5,
+        129.7,
+        2758.0,
+        1970.0,
+        2210.0,
+        1872.0,
+        1512.0,
+        2947.0,
+        73.0,
+        220.0,
+        204.7,
+        216.0,
+        275.0,
+        224.0,
+        77.9,
+        586.0,
+        227.0,
+        1012.0,
+        236.0,
+        220.0,
+        210.0,
+        1638.0,
+        1102.0,
+        778.0,
+        1326.0,
+        1060.0,
+        585.0,
+        1060.0,
+        1395.0,
+        1940.0,
+        1840.0,
+        2080.0,
+        2080.0,
+        2345.0,
+        1257.0,
+        2400.0,
+        2350.0,
+        2408.0,
+        2490.0,
+        97.0,
+        95.0,
+        73.0,
+        null,
+        3582.0,
+        1383.0,
+        6.7,
+        616.0,
+        4200.0,
+        3158.0,
+        3488.0,
+        3980.0,
+        12890.0,
+        17520.0,
+        3764.0,
+        853.0,
+        2526.0,
+        3320.0,
+        230.0,
+        68.0,
+        55.0,
+        0.000695,
+        0.00138,
+        266.56,
+        579.73,
+        677.36,
+        749.24,
+        1288.3,
+        1687.01,
+        1978.29,
+        2225.21,
+        2887.21,
+        360.13,
+        3171.6,
+        9074.3,
+        9740.7,
+        274.0,
+        247.5,
+        313.0,
+        294.0,
+        309.0,
+        5.71,
+        14.8,
+        2.92,
+        10.8,
+        12.2,
+        8.3,
+        4.37,
+        8.6,
+        10600.0,
+        2700.0,
+        417.7,
+        5.222,
+        16.5045,
+        6.9205,
+        6.04681,
+        8.1655,
+        7.042,
+        4.63,
+        52.67,
+        30.56,
+        13.83,
+        1.1896,
+        15.87,
+        5.235,
+        2.534,
+        1.769,
+        480.0,
+        216.0,
+        216.0,
+        164.0,
+        148.0,
+        110.0,
+        90.0,
+        78.0,
+        68.0,
+        62.0,
+        102.0,
+        98.0,
+        98.0,
+        98.0,
+        66.0,
+        58.0,
+        48.0,
+        36.0,
+        32.0,
+        36.0,
+        22.0,
+        8.0,
+        10.0,
+        30.0,
+        22.0,
+        16.0,
+        18.0,
+        42.0,
+        12.0,
+        80.0,
+        14.0,
+        22.0,
+        52.0,
+        38.0,
+        58.0,
+        50.0,
+        108.0,
+        108.0,
+        104.0,
+        44.0,
+        22.0,
+        22.0,
+        44.0,
+        60.0,
+        60.0,
+        78.0,
+        62.0,
+        28.0,
+        38.0,
+        4830.0,
+        -16744.0,
+        7828354.0,
+        267.0,
+        106.0,
+        161280.0,
+        1.0,
+        2.0,
+        -23.0,
+        212.0,
+        466560.0,
+        720.0,
+        534612.0,
+        -577738.0,
+        2188.0,
+        15511.0,
+        310572.0,
+        3025.0,
+        1624.0,
+        6769.0,
+        9408.0,
+        427.0,
+        907.0,
+        1555.0,
+        2683.0,
+        3763.0,
+        18.0,
+        16.0,
+        54.0,
+        121.0,
+        211.0,
+        695.0,
+        4889.0,
+        41241.0,
+        1848.0,
+        1963.0,
+        1967.0,
+        1974.0,
+        1975.0,
+        1976.0,
+        1977.0,
+        1977.0,
+        1979.0,
+        1986.0,
+        1994.0,
+        2009.0,
+        2012.0,
+        2013.0,
+        1969.0,
+        1976.0,
+        1989.0,
+        1987.0,
+        1996.0,
+        2014.0,
+        2008.0,
+        2008.0,
+        1982.0,
+        1984.0,
+        1986.0,
+        1986.0,
+        1987.0,
+        1989.0,
+        1997.0,
+        2013.0,
+        2017.0,
+        2009.0,
+        2009.0,
+        1993.0,
+        2007.0,
+        79.0,
+        29.0,
+        13.0,
+        24.0,
+        12.0,
+        7.0,
+        0.42,
+        11.0,
+        62.0,
+        336.0,
+        102.0,
+        528.0,
+        314.0,
+        504.0,
+        130.0,
+        35.0,
+        10.0,
+        4.0,
+        36.0,
+        18.0,
+        1.5,
+        168.0,
+        3.0,
+        10.0,
+        6.0,
+        16.0,
+        5.0,
+        12.0,
+        192.0,
+        81.4,
+        49.0,
+        100.5,
+        70.5,
+        86.8,
+        80.6,
+        74.0,
+        24.0,
+        54.0,
+        28.0,
+        4.0,
+        60.0,
+        50.0,
+        36.0,
+        9.0,
+        5.0,
+        3.0,
+        9.0,
+        8.0,
+        11.0,
+        3.0,
+        2.0,
+        9.0,
+        13.0,
+        18.0,
+        44.0,
+        47.0,
+        37.0,
+        48.0,
+        78.0,
+        75.0,
+        81.0,
+        36.0,
+        2010.0,
+        1999.0,
+        1999.0,
+        2007.0,
+        1997.0,
+        2000.0,
+        2002.0,
+        1992.0,
+        1994.0,
+        1987.0,
+        1984.0,
+        1973.0,
+        1990.0,
+        1992.0,
+        1992.0,
+        1997.0,
+        1980.0,
+        1996.0,
+        1984.0,
+        1997.0,
+        736.0,
+        973.0,
+        992.0,
+        1015.0,
+        1066.0,
+        1071.0,
+        1313.0,
+        1373.0,
+        1384.0,
+        395.0,
+        537.0,
+        757.0,
+        986.0,
+        1140.0,
+        983.0,
+        932.0,
+        801.0,
+        1864.0,
+        1869.0,
+        1882.0,
+        1884.0,
+        1890.0,
+        1894.0,
+        1895.0,
+        85.0,
+        117.0,
+        445.0,
+        619.0,
+        729.0,
+        587.0,
+        595.0,
+        608.0,
+        688.0,
+        833.0,
+        1083.0,
+        1151.0,
+        1289.0,
+        236.8,
+        397.5,
+        259.1,
+        2057.0,
+        2179.0,
+        818.0,
+        1370.0,
+        1080.0,
+        610.0,
+        526.0,
+        309.0,
+        3882.0,
+        2935.0,
+        4454.0,
+        13134.0,
+        19609.0,
+        7530.0,
+        6621.0,
+        1719.54,
+        1149.74,
+        751.41,
+        749.85,
+        703.86,
+        646.19,
+        603.42,
+        554.68,
+        539.55,
+        522.72,
+        63.1,
+        12.31,
+        5.02,
+        1997.0,
+        1999.0,
+        2002.0,
+        1999.0,
+        1997.0,
+        2007.0,
+        2010.0,
+        2010.0,
+        2016.0,
+        1997.0,
+        2000.0,
+        2015.0,
+        2002.0,
+        2005.0,
+        2007.0,
+        1999.0,
+        2003.0,
+        2004.0,
+        1996.0,
+        2002.0,
+        1928.0,
+        1933.0,
+        1933.0,
+        1934.0,
+        1935.0,
+        1956.0,
+        1978.0,
+        1984.0,
+        1986.0,
+        1986.0,
+        1992.0,
+        757.0,
+        1082.0,
+        1205.0,
+        1522.0,
+        1494.0,
+        1610.0,
+        1614.0,
+        1641.0,
+        1632.0,
+        1679.0,
+        1766.0,
+        1803.0,
+        1903.0,
+        1907.0,
+        1909.0,
+        1910.0,
+        1923.0,
+        1930.0,
+        1932.0,
+        1904.0,
+        1905.0,
+        1903.0,
+        1954.0,
+        1978.0,
+        1979.0,
+        1986.0,
+        1989.0,
+        1997.0,
+        96.0,
+        96.0,
+        11.0,
+        32.0,
+        512.0,
+        254.0,
+        31.0,
+        8.0,
+        6.0,
+        8.0,
+        80.0,
+        32.0,
+        18.0,
+        80.0,
+        80.0,
+        72.0,
+        1987.0,
+        2012.0,
+        2016.0,
+        2017.0,
+        2014.0,
+        1998.0,
+        8380417.0,
+        13.0,
+        49.0,
+        95232.0,
+        12289.0,
+        677.0,
+        32768.0,
+        3488.0,
+        64.0,
+        216.0,
+        32.0,
+        6.0,
+        48.0,
+        32.0,
+        64.0,
+        16.0,
+        12.0,
+        25.0,
+        32.0
+      ],
+      "match_vector": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        null,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "correct": 488,
+      "total": 497,
+      "hamming": 9,
+      "error_rate": 0.0181,
+      "usage": {
+        "prompt_tokens": 23600,
+        "completion_tokens": 9948,
+        "total_tokens": 33548
+      },
+      "timestamp": "2026-12-02T16:48:57.447972",
+      "test_config": {
+        "sys": "Follow the user's instructions exactly. Output only what is requested.",
+        "temp": 0.0,
+        "reasoning_strategy": "reasoning_minimal"
+      }
+    }
+  },
+  "self_error": 0.0181,
+  "calibration_status": "complete"
+}

@@ -1,5 +1,7 @@
 # KBF — Knowledge Boundary Fingerprinting
 
+> 🆕 **November 2026 Update:** We have updated the **default contrast model** from `qwen/qwen3.5-9b` to `google/gemini-2.5-flash-lite` due to unreliable thinking suppression and unparseable answers on the previous model's pinned OpenRouter backend. 🚀 [Generate new probe sets](#step-1--generate-a-probe-set) — give it a try!
+
 > 🆕 **September 2026 Update:** We have generated a fresh batch of **probe sets for 28 models**, including the latest models as of September 2026. 🚀 [Explore the new probe sets](probes/reference_202609/) — give them a try!
 
 A black-box auditing tool for LLM APIs. Given a probe set generated from a
@@ -104,10 +106,20 @@ enabled: `--no-self-test` also skips layout filtering during generation.
 | `--min-probes` | `100` | Minimum total probes |
 | `--max-rounds` | `6` | Max rounds per domain |
 | `--max-probes` | unset | Generation budget split into per-domain quotas; the crossing round is retained, so this is not a strict final cap |
-| `--contrast` | `qwen/qwen3.5-9b` | Contrast model for screening |
+| `--contrast` | `google/gemini-2.5-flash-lite` | Contrast model for screening (see note below) |
 | `--contrast-endpoint` | reference endpoint | Separate named profile for contrast screening, e.g. `openrouter` when the reference uses the official OpenAI endpoint |
 | `--layout-filter` | `0` (off) | Extra passes that delete prompt-layout-sensitive probes|
 | `--output` | `probes/generated/<model>_<YYYYMMDD>.json` | Output path |
+
+> **Notice — contrast model changed (2026-10-29):** the default contrast model
+> is now `google/gemini-2.5-flash-lite` (pinned to `google-ai-studio`). It was
+> previously `qwen/qwen3.5-9b`, but on its pinned Together backend thinking
+> could not be suppressed and many batches returned no parseable answer, which
+> stalled screening and discarded probes. The bundled sets under
+> `probes/reference/` and `probes/reference_202609/` were screened with
+> `qwen/qwen3.5-9b`; pass `--contrast qwen/qwen3.5-9b` to reproduce their
+> enrollment conditions. Each generated probe file records the contrast model
+> it used.
 
 
 #### Step 2 — Test a target
@@ -234,7 +246,11 @@ OpenRouter's fallback. Concretely, every OpenRouter request carries:
   permanent fix and what shipped reference sets expect. Example already in the
   file: `"z-ai/glm-4.7-flash": "DeepInfra",  # Z.AI endpoint unreliable`.
 - Or, for a one-off run, pass **`--provider <name>`** (or set `provider` in the
-  profile) to override without editing code.
+  profile) to override without editing code. `generate_probes.py` has no
+  `--provider` flag; set `provider` in the profile instead (use a separate
+  profile with `--contrast-endpoint` to pin only the contrast model). Before
+  2026-10-29 the generator ignored the profile's `provider` and always used
+  `PROVIDER_MAP`; this is now fixed.
 
 Find which backends are currently live for a model at
 `https://openrouter.ai/<model>/providers`.
@@ -247,7 +263,7 @@ Find which backends are currently live for a model at
   exactly as the target provider expects it (e.g. `openai/gpt-5.4`). A wrong
   or stale name surfaces as a 4xx and wastes a run.
 - **Too few probes after screening (T3 / budget references).** Contrastive
-  screening against `qwen/qwen3.5-9b` can drop enough probes that the set falls
+  screening against the contrast model can drop enough probes that the set falls
   short of `--min-probes`. Either skip screening with `--no-contrast`, or swap
   the contrast model with `--contrast <model>`. Keep the contrast model in the
   same low tier — using a T1/T2 model over-screens and can leave too few probes.

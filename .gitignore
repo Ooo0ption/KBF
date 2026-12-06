@@ -16,3 +16,6 @@ CLAUDE.md
 probes/generated/
 results/
 
+
+# Local manual-testing workspace (not part of the release)
+manual/
