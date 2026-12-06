@@ -1,0 +1,20 @@
+ModelMonitor Desktop — Third-party notices
+
+KBF
+Source: https://github.com/Ooo0ption/KBF
+Original source commit: 6b4c403def2498cb92b7bd51ad958ddee5b3d06f
+License: Apache License 2.0
+
+ModelMonitor adds a desktop adapter, protocol and Thinking handling, bounded execution, input validation, reference storage, diagnostics, and local configuration discovery. The bundled upstream source includes product modifications, including generation output directories and request/Thinking compatibility. Reference matching tolerances and statistical comparison remain based on KBF. The initial 44 references are supplemented by claude-opus-5.5_20261202.json.
+
+Full license: ModelMonitor.app/Contents/Resources/licenses/LICENSE-KBF.txt
+
+Electron and Chromium
+Electron 45.2.3 is distributed under its MIT license. Chromium includes multiple third-party components.
+
+Full notices: ModelMonitor.app/Contents/Resources/licenses/LICENSE-Electron.txt and LICENSES-Chromium.html
+
+Python runtime and dependencies
+The bundled runtime includes Python, NumPy, SciPy, requests, urllib3, certifi, charset-normalizer, idna, tomlkit, and zhconv. The engine directory retains runtime license files and a third-party-licenses directory. PyInstaller supplies the packaged executable loader.
+
+This document identifies the main third-party sources. Full component license texts are retained in the app. The project has not separately declared an overall open-source license for its own source code.

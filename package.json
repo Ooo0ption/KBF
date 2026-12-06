@@ -1,0 +1,72 @@
+{
+  "name": "modelmonitor-desktop",
+  "version": "0.0.0",
+  "description": "Local KBF reference matching desktop application",
+  "author": "ModelMonitor contributors",
+  "private": true,
+  "type": "module",
+  "main": "apps/desktop/electron/main.cjs",
+  "scripts": {
+    "setup": "python scripts/setup.py",
+    "build": "tsc --noEmit && vite build",
+    "start": "npm run build && electron .",
+    "test": "node scripts/python.cjs test",
+    "test:ui": "node scripts/test-ui.cjs",
+    "test:help": "node scripts/test-field-help.cjs",
+    "test:flows": "node scripts/test-product-flows.cjs",
+    "test:clients": "node scripts/python.cjs clients",
+    "benchmark:local": "node scripts/python.cjs benchmark",
+    "package:engine": "node scripts/python.cjs package",
+    "package:win": "npm run build && npm run package:engine && electron-builder --win dir --x64",
+    "package:mac": "npm run build && node node_modules/electron/install.js && npm run package:engine && electron-builder --mac dir --arm64",
+    "test:client-workflow": "node scripts/test-client-workflow.cjs",
+    "test:mac": "node scripts/test-mac.cjs",
+    "test:packaged-engine": "node scripts/python.cjs packaged-test",
+    "package:zip": "node scripts/python.cjs archive",
+    "test:workspaces": "node scripts/test-task-workspaces.cjs",
+    "test:release": "node scripts/test-release.cjs",
+    "package:release": "node scripts/python.cjs archive"
+  },
+  "devDependencies": {
+    "electron": "45.2.3",
+    "electron-builder": "26.18.0",
+    "playwright": "^1.58.0",
+    "typescript": "^5.9.3",
+    "vite": "8.3.6"
+  },
+  "build": {
+    "appId": "org.modelmonitor.desktop",
+    "productName": "ModelMonitor",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "build/package"
+    },
+    "files": [
+      "dist/**/*",
+      "apps/desktop/electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/engine/modelmonitor-engine",
+        "to": "engine"
+      },
+      {
+        "from": "resources/references",
+        "to": "references"
+      }
+    ],
+    "win": {
+      "target": "dir",
+      "signAndEditExecutable": false
+    },
+    "mac": {
+      "target": "dir",
+      "category": "public.app-category.developer-tools",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "notarize": false
+    },
+    "afterPack": "scripts/after-pack.cjs"
+  }
+}

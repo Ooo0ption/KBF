@@ -1,0 +1,2 @@
+-r engines/kbf/requirements.txt
+pyinstaller>=6.10,<7
