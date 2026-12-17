@@ -11,7 +11,7 @@ the verdict table — useful for re-running the verdict at a different
 Usage:
     # Run a fresh test against a target API:
     python3 scripts/kbf_test.py \\
-        --reference probes/reference/gpt-5.4.json \\
+        --reference probes/reference/gpt-5.4_20260913.json \\
         --target   gpt-5.4 \\
         --endpoint openai-official
 
@@ -20,7 +20,7 @@ Usage:
 
     # Or pass endpoint details directly on the command line:
     python3 scripts/kbf_test.py \\
-        --reference probes/reference/gpt-5.4.json \\
+        --reference probes/reference/gpt-5.4_20260913.json \\
         --target gpt-5.4 \\
         --api-base https://my-suspect-api.example.com/v1/chat/completions \\
         --api-key sk-xxx \\
@@ -28,7 +28,7 @@ Usage:
 
     # Re-score a saved results file (no API needed):
     python3 scripts/kbf_test.py \\
-        --reference probes/reference/gpt-5.4.json \\
+        --reference probes/reference/gpt-5.4_20260913.json \\
         --evaluate  results/gpt-5.4_20260518-103000.json
 """
 
@@ -203,7 +203,7 @@ def main():
         description="KBF Test — query a target API with probes from a reference file",
         formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     ap.add_argument("--reference",
-                    help="Reference probe file (e.g. probes/reference/gpt-5.4.json)")
+                    help="Reference probe file (e.g. probes/reference/gpt-5.4_20260913.json)")
     ap.add_argument("--target", nargs="+",
                     help="Target model name(s) — sent in payload's `model` field")
     # Endpoint / auth — CLI flags override the selected profile per field.

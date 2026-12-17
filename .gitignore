@@ -16,9 +16,12 @@ CLAUDE.md
 probes/generated/
 results/
 
-
-# Local manual-testing workspace (not part of the release)
+# Local tests and manual-testing workspace
+/tests/
 manual/
+
+# macOS Finder metadata
+.DS_Store
 
 # Local execution rules
 AGENTS.md

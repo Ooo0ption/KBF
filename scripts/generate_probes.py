@@ -88,6 +88,7 @@ def parse_generation(text):
 # same integer, which is how kbf_common.check_match compares them.
 CONSENSUS_REL_BAND = 0.02
 
+DEFAULT_LAYOUT_FILTER_PASSES = 1
 # Fixed so a --layout-filter run is reproducible.
 LAYOUT_FILTER_SEED = 9000
 
@@ -346,7 +347,7 @@ def generate_domain(resolved: ResolvedEndpoint, model, dk, dcfg, max_rounds,
 # ── Self-test helper ─────────────────────────────────────────────────
 
 def layout_filter(resolved: ResolvedEndpoint, probe_path: Path, ref: str,
-                  passes: int = 1, batch_size: int = 10) -> int:
+                  passes: int = DEFAULT_LAYOUT_FILTER_PASSES, batch_size: int = 10) -> int:
     """Drop probes whose answer depends on which other probes share their prompt.
 
     Consensus asks a candidate alongside its own round's candidates — same theme,
@@ -407,6 +408,10 @@ def layout_filter(resolved: ResolvedEndpoint, probe_path: Path, ref: str,
     data["probes"] = kept
     data["total_probes"] = len(kept)
     data["domains"] = dict(sorted(counts.items()))
+    if data.get("contrast_screening"):
+        data["contrast_screening"]["n_with_contrast_data"] = sum(
+            p.get("contrast_value") is not None for p in kept
+        )
     prev = data.get("layout_filter") or {}
     data["layout_filter"] = {"passes": prev.get("passes", 0) + passes,
                              "batch_size": batch_size,
@@ -501,13 +506,13 @@ def main():
     parser.add_argument("--contrast-endpoint", default=None,
                         help="Separate named endpoint profile for the contrast model "
                              "(default: use the reference endpoint).")
-    parser.add_argument("--layout-filter", type=int, default=0, metavar="N",
+    parser.add_argument("--layout-filter", type=int, default=None, metavar="N",
                         help="After consensus, ask the whole set N more times at "
                              "temp=0 under a fresh domain-wide shuffle and delete "
                              "every probe whose answer moves. Costs one pass over "
                              "the finished set per N (~30 prompts per 300 probes). "
-                             "Off by default; recommended for weaker reference "
-                             "models — see README.md.")
+                             f"Default: {DEFAULT_LAYOUT_FILTER_PASSES} for new probe sets, "
+                             "0 for --self-test-only. Use 0 to disable.")
     parser.add_argument("--no-contrast", action="store_true", help="Skip contrastive screening (use for T3 references)")
     parser.add_argument("--domains", nargs="*", default=None, help="Specific domains to generate (default: all)")
     parser.add_argument("--output", default=None,
@@ -518,8 +523,7 @@ def main():
                         help="Skip probe generation. Load existing probe file and run self-test "
                              "only. THIS IS THE ONLY MODE THAT WRITES BACK TO A REFERENCE FILE.")
     parser.add_argument("--no-self-test", action="store_true",
-                        help="Skip the post-generation self-test (otherwise it runs automatically "
-                             "so the resulting probe file is immediately usable with kbf_test.py).")
+                        help="Skip both layout filtering and the post-generation self-test.")
     # Endpoint / auth — see scripts/endpoints.json.example
     parser.add_argument("--endpoint", default=None,
                         help="Named profile from scripts/endpoints.json. CLI flags below override "
@@ -540,6 +544,12 @@ def main():
                              "usage and API cost are NOT bounded in this "
                              "mode.")
     args = parser.parse_args()
+
+    if args.layout_filter is None:
+        # Recalibration must not discard existing probes without an explicit request.
+        args.layout_filter = 0 if args.self_test_only else DEFAULT_LAYOUT_FILTER_PASSES
+    if args.layout_filter < 0:
+        parser.error("--layout-filter must be non-negative")
 
     if args.allow_thinking:
         import kbf_common
@@ -591,6 +601,7 @@ def main():
     print(f"=== Probe Generation: {ref} ===", flush=True)
     print(f"Min probes: {args.min_probes}, Max rounds: {args.max_rounds}", flush=True)
     print(f"Verification: cloze format, (N) numbering, 3-config consensus", flush=True)
+    print(f"Layout filter passes: {0 if args.no_self_test else args.layout_filter}", flush=True)
     if args.no_contrast:
         print(f"Contrastive screening: DISABLED (--no-contrast)", flush=True)
     else:

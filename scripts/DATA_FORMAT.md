@@ -2,8 +2,7 @@
 
 KBF reads reference probe JSON files and writes target result JSON files.
 Generation writes to `probes/generated/`; target tests write to `results/`.
-The bundled collections are in `probes/reference/` and
-`probes/reference_202609/`.
+All bundled reference sets are in [`probes/reference/`](../probes/reference/).
 
 ## Reference probes
 
@@ -46,8 +45,10 @@ and optional layout filtering. `layout_filter` records its pass count, batch
 size, and numbers of dropped and retained probes. Preserve this metadata when
 sharing a reference set so its calibration conditions remain available.
 
-Generation runs a self-test by default. `--no-self-test` skips it;
-`--self-test-only <file>` updates the calibration in an existing file.
+New probe sets receive one layout-filter pass and one final self-test by
+default. `--layout-filter 0` skips filtering. `--no-self-test` skips both.
+`--self-test-only <file>` updates the calibration in an existing file and
+only filters its probes if you explicitly request `--layout-filter N` with N > 0.
 Target testing opens the reference file read-only.
 
 ## Target results

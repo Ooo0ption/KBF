@@ -1,8 +1,23 @@
 # KBF — Knowledge Boundary Fingerprinting
 
-> 🆕 **November 2026 Update:** We have updated the **default contrast model** from `qwen/qwen3.5-9b` to `google/gemini-2.5-flash-lite` due to unreliable thinking suppression and unparseable answers on the previous model's pinned OpenRouter backend. 🚀 [Generate new probe sets](#step-1--generate-a-probe-set) — give it a try!
+> 🆕 **December 2026 Update — KBF is now available on the web and desktop**
+>
+> - **[KBF Web](https://kbfcheck.xyz/)** — Test an API endpoint against a reference
+>   model in your browser, or compare two endpoints side by side using the same probes.
+> - **[ModelMonitor Desktop](https://github.com/Ooo0ption/KBF/releases/tag/desktop-v0.0.0)**
+>   is a great choice if you want to run one-click checks on your local API connections
+>   anytime. The preview runs on macOS 13+ on Apple Silicon.
+>   - **Local connections** — The app automatically finds supported Codex, Claude Code,
+>     and Kimi CLI configurations. Select a connection and review the estimated cost
+>     before starting the test.
+>   - **API testing** — Enter an endpoint URL, API key, and model name to run an audit
+>     from your computer.
+>   - **Chat testing** — Copy the probes into a chat window, then paste the reply back
+>     into the app for scoring. No API key is required.
+> - We also updated the [reference probe sets](#reference-probe-sets) for three models —
+>   **GLM-5.4**, **Kimi K3.1 Pro**, and **GPT-6.3 Astra**.
 
-> 🆕 **September 2026 Update:** We have generated a fresh batch of **probe sets for 28 models**, including the latest models as of September 2026. 🚀 [Explore the new probe sets](probes/reference_202609/) — give them a try!
+> 🆕 **November 2026 Update:** We have updated the **default contrast model** from `qwen/qwen3.5-9b` to `google/gemini-2.5-flash-lite` due to unreliable thinking suppression and unparseable answers on the previous model's pinned OpenRouter backend. 🚀 [Generate new probe sets](#step-1--generate-a-probe-set) — give it a try!
 
 A black-box auditing tool for LLM APIs. Given a probe set generated from a
 reference model, KBF decides whether a target API is actually serving the
@@ -16,10 +31,9 @@ Two user-facing scripts under `scripts/`:
 - `generate_probes.py` — build a new probe set for a model not already in
   `probes/reference/`.
 
-Two reference collections ship with this release: the original 16 sets under
-`probes/reference/` and 28 September 2026 sets under
-[`probes/reference_202609/`](probes/reference_202609/README.md). The September
-collection uses dated filenames to preserve enrollment provenance. Choose a collection explicitly with `--reference`.
+All bundled probe sets live in [`probes/reference/`](probes/reference/).
+Each filename includes the enrollment date. Choose a file from the
+[reference table](#reference-probe-sets) and pass its path to `--reference`.
 
 The scripts were synchronized from `ICLR_exp/scripts` on 2026-09-26. The new
 generator includes stricter consensus, per-domain generation budgets, optional
@@ -58,7 +72,7 @@ command, no probe generation needed:
 
 ```bash
 python3 scripts/kbf_test.py \
-    --reference probes/reference/gpt-5.4.json \
+    --reference probes/reference/gpt-5.4_20260913.json \
     --target    gpt-5.4 \
     --endpoint  openrouter
 ```
@@ -78,26 +92,28 @@ python3 scripts/generate_probes.py \
     --endpoint   openrouter
 ```
 
-Writes `probes/generated/<model>_<YYYYMMDD>.json` (refuses to overwrite unless
-`--force`) and ends with a self-test pass unless you pass `--no-self-test`.
+Writes `probes/generated/<model>_<YYYYMMDD>.json` and refuses to overwrite an
+existing file unless you pass `--force`. By default, the generator shuffles
+probes within each domain once after consensus, drops probes whose answers
+change beyond tolerance or cannot be parsed, then runs one final self-test
+on the retained set. This can reduce `self_error` when answers depend on
+which probes share a prompt.
 
-> **Notice — reducing self-error:** For some weaker reference models, adding
-> `--layout-filter 1` during probe generation can help reduce `self_error` by
-> removing probes whose answers are sensitive to how probes are grouped in
-> the prompt:
+To skip layout filtering while keeping the final self-test, use:
 
 ```bash
 python3 scripts/generate_probes.py \
     --reference     openai/gpt-5.4 \
     --endpoint      openrouter \
-    --layout-filter 1 \
-    --output        probes/generated/gpt-5.4_layout_filtered.json
+    --layout-filter 0 \
+    --output        probes/generated/gpt-5.4_unfiltered.json
 ```
 
-Increase `--layout-filter N` for more filtering passes; each pass requires
-additional API calls and may reduce the number of retained probes. Check the
-final self-test's `self_error` after filtering. Keep the automatic self-test
-enabled: `--no-self-test` also skips layout filtering during generation.
+Each pass of `--layout-filter N` costs one additional query per batch.
+`--no-self-test` skips both filtering and self-testing during generation.
+When recalibrating an existing file with `--self-test-only`, filtering is
+off unless you explicitly specify a positive `--layout-filter N`. That
+combination removes probes from the supplied file in place.
 
 **`generate_probes.py` defaults:**
 
@@ -108,25 +124,22 @@ enabled: `--no-self-test` also skips layout filtering during generation.
 | `--max-probes` | unset | Generation budget split into per-domain quotas; the crossing round is retained, so this is not a strict final cap |
 | `--contrast` | `google/gemini-2.5-flash-lite` | Contrast model for screening (see note below) |
 | `--contrast-endpoint` | reference endpoint | Separate named profile for contrast screening, e.g. `openrouter` when the reference uses the official OpenAI endpoint |
-| `--layout-filter` | `0` (off) | Extra passes that delete prompt-layout-sensitive probes|
+| `--layout-filter` | `1` | Shuffled passes before the final self-test. Use `0` to disable. |
 | `--output` | `probes/generated/<model>_<YYYYMMDD>.json` | Output path |
 
 > **Notice — contrast model changed (2026-10-29):** the default contrast model
 > is now `google/gemini-2.5-flash-lite` (pinned to `google-ai-studio`). It was
 > previously `qwen/qwen3.5-9b`, but on its pinned Together backend thinking
 > could not be suppressed and many batches returned no parseable answer, which
-> stalled screening and discarded probes. The bundled sets under
-> `probes/reference/` and `probes/reference_202609/` were screened with
-> `qwen/qwen3.5-9b`; pass `--contrast qwen/qwen3.5-9b` to reproduce their
-> enrollment conditions. Each generated probe file records the contrast model
-> it used.
-
+> stalled screening and discarded probes. To reproduce a bundled set, check
+> `contrast_screening.contrast_model` in its JSON file and pass that model
+> with `--contrast`. If `contrast_screening` is null, use `--no-contrast`.
 
 #### Step 2 — Test a target
 
 ```bash
 python3 scripts/kbf_test.py \
-    --reference probes/reference/gpt-5.4.json \
+    --reference probes/reference/gpt-5.4_20260913.json \
     --target    gpt-5.4 \
     --endpoint  openrouter 
 ```
@@ -135,7 +148,7 @@ Or fully on the command line with no profile — e.g. a suspect third-party rela
 
 ```bash
 python3 scripts/kbf_test.py \
-    --reference probes/reference/gpt-5.4.json \
+    --reference probes/reference/gpt-5.4_20260913.json \
     --target    gpt-5.4 \
     --api-base  https://suspect-api.example.com/v1/chat/completions \
     --api-key   sk-xxx \
@@ -146,7 +159,7 @@ python3 scripts/kbf_test.py \
 
 ```bash
 python3 scripts/kbf_test.py \
-    --reference probes/reference/gpt-5.4.json \
+    --reference probes/reference/gpt-5.4_20260913.json \
     --evaluate  results/gpt-5.4_20260518-103000.json
 ```
 
@@ -160,7 +173,7 @@ writes back into a probe file):
 ```bash
 python3 scripts/generate_probes.py \
     --reference      openai/gpt-5.4 \
-    --self-test-only probes/reference/gpt-5.4.json
+    --self-test-only probes/reference/gpt-5.4_20260913.json
 ```
 
 ---
@@ -318,8 +331,7 @@ truncate below that break self-consistency.
 ```
 KBF/
 ├── probes/
-│   ├── reference/       ← 16 original probe sets (READ-ONLY)
-│   ├── reference_202609/ ← 28 September 2026 probe sets (READ-ONLY)
+│   ├── reference/       ← bundled reference probe sets
 │   └── generated/       ← outputs of generate_probes.py (gitignored)
 ├── results/             ← outputs of kbf_test.py (gitignored)
 ├── scripts/
@@ -335,47 +347,52 @@ KBF/
 
 ## Reference probe sets
 
-The September 2026 collection contains **28 reference sets**
-under [`probes/reference_202609/`](probes/reference_202609/). Each model name
-below links to its probe file. `#Probes` is `len(probes)`; `Self-error` is the
-stored calibration `hamming / total`, using valid self-test answers only.
-Providers are taken from each file's enrollment metadata. Self-error is not
-an independent false-positive estimate.
+[`probes/reference/`](probes/reference/) contains **38 reference sets**.
+Each model links to its JSON file. `#Probes` counts entries in `probes`.
+`Self-error` is the share of valid self-test answers that differed from the
+reference (`hamming / total`). Estimating false positives requires an independent
+test. The provider comes from the enrollment metadata.
 
 | Model | Family | Provider | #Probes | Self-error |
 |---|---|---|---:|---:|
-| [Claude Fable 5.1](probes/reference_202609/claude-fable-5.1_20260911.json) | Anthropic | Anthropic | 453 | 2.6% |
-| [Claude Opus 4.6](probes/reference_202609/claude-opus-4.6_20260912.json) | Anthropic | Amazon Bedrock | 445 | 5.2% |
-| [Claude Opus 5](probes/reference_202609/claude-opus-5_20260911.json) | Anthropic | Claude Platform on AWS | 414 | 1.7% |
-| [Claude Sonnet 4.6](probes/reference_202609/claude-sonnet-4.6_20260912.json) | Anthropic | Google | 436 | 6.4% |
-| [DeepSeek V3.2](probes/reference_202609/deepseek-v3.2_20260912.json) | DeepSeek | Google | 380 | 6.1% |
-| [DeepSeek V4 Pro 0813](probes/reference_202609/deepseek-v4-pro-0813_20260911.json) | DeepSeek | Novita | 557 | 6.1% |
-| [DeepSeek V4.1 Flash](probes/reference_202609/deepseek-v4.1-flash_20260911.json) | DeepSeek | Novita | 363 | 8.0% |
-| [Gemini 2.5 Flash Lite](probes/reference_202609/gemini-2.5-flash-lite_20260918.json) | Google | Google | 319 | 10.7% |
-| [Gemini 3 Flash Preview](probes/reference_202609/gemini-3-flash-preview_20260912.json) | Google | Google | 409 | 5.1% |
-| [GLM-4.7](probes/reference_202609/glm-4.7_20260913.json) | Z.AI | Z.AI | 430 | 7.7% |
-| [GLM-5.3](probes/reference_202609/glm-5.3_20260911.json) | Z.AI | Z.AI | 372 | 7.3% |
-| [GLM-5](probes/reference_202609/glm-5_20260912.json) | Z.AI | Z.AI | 332 | 6.6% |
-| [GPT-4.1-mini](probes/reference_202609/gpt-4.1-mini_20260915.json) | OpenAI | OpenAI | 265 | 6.4% |
-| [GPT-4.1-nano](probes/reference_202609/gpt-4.1-nano_20260918.json) | OpenAI | OpenAI | 248 | 10.1% |
-| [GPT-5.4-mini](probes/reference_202609/gpt-5.4-mini_20260916.json) | OpenAI | OpenAI | 194 | 13.4% |
-| [GPT-5.4](probes/reference_202609/gpt-5.4_20260913.json) | OpenAI | OpenAI | 531 | 7.7% |
-| [GPT-5.6-luna](probes/reference_202609/gpt-5.6-luna_20260915.json) | OpenAI | OpenAI | 305 | 7.6% |
-| [GPT-5.6-sol](probes/reference_202609/gpt-5.6-sol_20260912.json) | OpenAI | OpenAI | 426 | 6.8% |
-| [GPT-6-astra](probes/reference_202609/gpt-6-astra_20260910.json) | OpenAI | OpenAI | 538 | 1.5% |
-| [HY4 Preview](probes/reference_202609/hy4-preview_20260911.json) | Tencent | Tencent | 538 | 5.8% |
-| [Kimi K2 0905](probes/reference_202609/kimi-k2-0905_20260912.json) | Moonshot | Novita | 363 | 7.8% |
-| [Kimi K3](probes/reference_202609/kimi-k3_20260912.json) | Moonshot | Moonshot AI | 424 | 8.5% |
-| [Llama 4 Scout](probes/reference_202609/llama-4-scout_20260918.json) | Meta | Novita | 231 | 15.2% |
-| [MiniMax M3](probes/reference_202609/minimax-m3_20260911.json) | MiniMax | Minimax | 311 | 8.1% |
-| [Qwen3.5-27B](probes/reference_202609/qwen3.5-27b_20260913.json) | Alibaba | Alibaba | 149 | 6.7% |
-| [Qwen3.5-397B-A17B](probes/reference_202609/qwen3.5-397b-a17b_20260912.json) | Alibaba | Alibaba | 254 | 6.3% |
-| [Qwen3.5-9B](probes/reference_202609/qwen3.5-9b_20260913.json) | Alibaba | Together | 240 | 5.0% |
-| [Seed 2.1 Turbo](probes/reference_202609/seed-2-1-turbo_20260911.json) | ByteDance | Seed | 400 | 6.0% |
-
-The original 16 reference sets remain available under
-[`probes/reference/`](probes/reference/). Choose the desired collection
-explicitly with `--reference`; each set has its own probes and calibration.
+| [Claude Fable 5.1](probes/reference/claude-fable-5.1_20260911.json) | Anthropic | Anthropic | 453 | 2.6% |
+| [Claude Fable 5.2](probes/reference/claude-fable-5.2_20261202.json) | Anthropic | Anthropic | 532 | 1.7% |
+| [Claude Opus 4.6](probes/reference/claude-opus-4.6_20260912.json) | Anthropic | Amazon Bedrock | 445 | 5.2% |
+| [Claude Opus 5](probes/reference/claude-opus-5_20260911.json) | Anthropic | Claude Platform on AWS | 414 | 1.7% |
+| [Claude Opus 5.5](probes/reference/claude-opus-5.5_20261202.json) | Anthropic | Anthropic | 498 | 1.8% |
+| [Claude Sonnet 4.6](probes/reference/claude-sonnet-4.6_20260912.json) | Anthropic | Google | 436 | 6.4% |
+| [Claude Sonnet 5.5](probes/reference/claude-sonnet-5.5_20261202.json) | Anthropic | Anthropic | 420 | 5.2% |
+| [DeepSeek V3.2](probes/reference/deepseek-v3.2_20260912.json) | DeepSeek | Google | 380 | 6.1% |
+| [DeepSeek V4 Pro 0813](probes/reference/deepseek-v4-pro-0813_20260911.json) | DeepSeek | Novita | 557 | 6.1% |
+| [DeepSeek V4.1 Flash](probes/reference/deepseek-v4.1-flash_20260911.json) | DeepSeek | Novita | 363 | 8.0% |
+| [Gemini 2.5 Flash Lite](probes/reference/gemini-2.5-flash-lite_20260918.json) | Google | Google | 319 | 10.7% |
+| [Gemini 3 Flash Preview](probes/reference/gemini-3-flash-preview_20260912.json) | Google | Google | 409 | 5.1% |
+| [GLM-4.7](probes/reference/glm-4.7_20260913.json) | Z.AI | Z.AI | 430 | 7.7% |
+| [GLM-5](probes/reference/glm-5_20260912.json) | Z.AI | Z.AI | 332 | 6.6% |
+| [GLM-5.3](probes/reference/glm-5.3_20260911.json) | Z.AI | Z.AI | 372 | 7.3% |
+| [GLM-5.4](probes/reference/glm-5.4_20261216.json) | Z.AI | Z.AI FP8 | 318 | 8.5% |
+| [GPT-4.1-mini](probes/reference/gpt-4.1-mini_20260915.json) | OpenAI | OpenAI | 265 | 6.4% |
+| [GPT-4.1-nano](probes/reference/gpt-4.1-nano_20260918.json) | OpenAI | OpenAI | 248 | 10.1% |
+| [GPT-5.4-mini](probes/reference/gpt-5.4-mini_20260916.json) | OpenAI | OpenAI | 194 | 13.4% |
+| [GPT-5.4](probes/reference/gpt-5.4_20260913.json) | OpenAI | OpenAI | 531 | 7.7% |
+| [GPT-5.6-luna](probes/reference/gpt-5.6-luna_20260915.json) | OpenAI | OpenAI | 305 | 7.6% |
+| [GPT-5.6-sol](probes/reference/gpt-5.6-sol_20260912.json) | OpenAI | OpenAI | 426 | 6.8% |
+| [GPT-6-astra](probes/reference/gpt-6-astra_20260910.json) | OpenAI | OpenAI | 538 | 1.5% |
+| [GPT-6-luna](probes/reference/gpt-6-luna_20261029.json) | OpenAI | OpenAI | 267 | 8.7% |
+| [GPT-6.1-sol](probes/reference/gpt-6.1-sol_20261029.json) | OpenAI | OpenAI | 654 | 1.5% |
+| [GPT-6.2-astra](probes/reference/gpt-6.2-astra_openai_low_20261202.json) | OpenAI | OpenAI | 672 | 1.0% |
+| [GPT-6.2-sol](probes/reference/gpt-6.2-sol_openai_low_20261202.json) | OpenAI | OpenAI | 612 | 2.6% |
+| [GPT-6.3-astra](probes/reference/gpt-6.3-astra_openai_low_20261217.json) | OpenAI | OpenAI | 644 | 0.8% |
+| [HY4 Preview](probes/reference/hy4-preview_20260911.json) | Tencent | Tencent | 538 | 5.8% |
+| [Kimi K2 0905](probes/reference/kimi-k2-0905_20260912.json) | Moonshot | Novita | 363 | 7.8% |
+| [Kimi K3](probes/reference/kimi-k3_20260912.json) | Moonshot | Moonshot AI | 424 | 8.5% |
+| [Kimi K3.1 Pro](probes/reference/kimi-k3.1-pro_20261216.json) | Moonshot | Moonshot AI MXFP4 | 441 | 4.8% |
+| [Llama 4 Scout](probes/reference/llama-4-scout_20260918.json) | Meta | Novita | 231 | 15.2% |
+| [MiniMax M3](probes/reference/minimax-m3_20260911.json) | MiniMax | Minimax | 311 | 8.1% |
+| [Qwen3.5-27B](probes/reference/qwen3.5-27b_20260913.json) | Alibaba | Alibaba | 149 | 6.7% |
+| [Qwen3.5-397B-A17B](probes/reference/qwen3.5-397b-a17b_20260912.json) | Alibaba | Alibaba | 254 | 6.3% |
+| [Qwen3.5-9B](probes/reference/qwen3.5-9b_20260913.json) | Alibaba | Together | 240 | 5.0% |
+| [Seed 2.1 Turbo](probes/reference/seed-2-1-turbo_20260911.json) | ByteDance | Seed | 400 | 6.0% |
 
 ---
 
