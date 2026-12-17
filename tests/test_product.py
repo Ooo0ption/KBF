@@ -190,7 +190,7 @@ class TaskTests(unittest.TestCase):
         self.app = App(self.root/'data', self.root/'bundled', self.root/'home', codec=lambda data, decrypt=False:data)
         self.rid = self.app.store.import_reference(reference())
         self.app.store.calibrate(self.rid,[10.]*20,environment('api'),'test-fixture')
-        self.strategy_patch=patch.object(kbf,'discover_thinking_strategy',return_value='bare')
+        self.strategy_patch=patch.object(self.app,'strategy',return_value='chat_none')
         self.strategy_patch.start()
 
     def tearDown(self):
@@ -500,10 +500,26 @@ class RecoveryTests(unittest.TestCase):
         self.assertNotIn(b'sensitive-reference',encrypted)
         self.assertEqual(dpapi(encrypted,True),b'sensitive-reference')
 
+    def test_pasted_base_owns_the_version_and_complete_urls_are_idempotent(self):
+        host = 'https://ark.cn-beijing.volces.com'
+        for protocol, suffix in [('openai-responses','/responses'), ('openai-chat','/chat/completions'),
+                                 ('anthropic-messages','/messages')]:
+            for path in ('/api/plan/v3', '/v1', '/api/v1', '/v1beta', '/custom/prefix', ''):
+                with self.subTest(protocol=protocol, path=path):
+                    expected = host + path + suffix
+                    self.assertEqual(endpoint_url(host + path, protocol), expected)
+                    self.assertEqual(endpoint_url(host + path + '/', protocol), expected)
+                    self.assertEqual(endpoint_url(expected + '/', protocol), expected)
+                    self.assertEqual(endpoint_url(expected, protocol), expected)
+
     def test_endpoint_validation(self):
         self.assertEqual(endpoint_url('https://example.com/v1','openai-chat'),'https://example.com/v1/chat/completions')
         with self.assertRaisesRegex(ValueError,'https_required'):endpoint_url('http://example.com','openai-chat')
         with self.assertRaisesRegex(ValueError,'protocol_path_mismatch'):endpoint_url('https://example.com/v1/messages','openai-chat')
+        for wrong in ('example.com/v3','https://example.com:invalid','https://example.com/v3?test=1',
+                      'https://example.com/v3#section','https://[bad-host','https://example.com/v1?'):
+            with self.subTest(url=wrong), self.assertRaisesRegex(ValueError,'invalid_endpoint'):
+                endpoint_url(wrong,'openai-responses')
 
     def test_claude_restore_preserves_other_settings(self):
         relay=Relay({'base_url':self.mock.url,'protocol':'anthropic-messages','api_key':'synthetic'})

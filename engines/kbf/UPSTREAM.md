@@ -4,11 +4,16 @@ Source: https://github.com/Ooo0ption/KBF
 Commit: `6b4c403def2498cb92b7bd51ad958ddee5b3d06f`
 License: Apache-2.0; original license retained in upstream/LICENSE.
 
-The upstream Python files are source copies with one product patch:
+The upstream Python files include product patches. The desktop adapter shares the
+90-token per-question API limit with KBF cloze requests and strategy discovery.
+The desktop skips the legacy expanded discovery request. An output limit stop
+ends the batch without a second attempt or a higher allowance.
+These limits do not affect scoring or the contents of the reference files.
+
 `generate_probes.py` accepts `MODELMONITOR_GENERATED_DIR` for its scratch directory,
 so packaged applications never write into their installation directory. No method
-or scoring rules were changed. The 44 JSON
-references in resources/references are original bundled reference files. Product
+or scoring rules were changed. The initial 44 JSON
+references and the additional file described below are bundled with the app. Product
 code imports the original domain definitions, match rules and statistical scorer.
 The desktop adds strict numbered-input validation, environment-bound calibration,
 immutable reference identifiers, cost admission and a separate public-report layer.
@@ -57,15 +62,14 @@ reference assets retain the actual enrollment self-tests and original reference.
 Missing/invalid reference self-test, under-50% effective coverage and ambiguous
 numbering still prevent a conclusion. Common Markdown wrappers and number-free
 explanations are accepted, while unaligned numeric lines identify source line
-numbers and block evaluation. Public results remain Match / No match, with no
-identity claim or exposed internal statistics. A result is a comparison against
+numbers and block evaluation. The desktop shows the error rate and the reference bound.
+The comparison cannot establish model identity. A result is a comparison against
 that reference baseline, not certification of chat configuration equivalence.
 
 ## 0.2.18 user-supplied reference
 
 The initial 44 references are now supplemented by the user-provided
 `claude-opus-5.5_20261202.json` (anthropic/claude-opus-5.5, 498 probes).
-Moved unchanged from the user's KBF2027/code_release/probes/reference_202609
-directory. Its own stored self-test has total=497 and hamming=9; acquisition
+Its stored self-test has total=497 and hamming=9. Acquisition
 was not rerun by this app. SHA-256:
 `8ab7633855809097a8166ee10c5f6da9e2b90f52a1bac897c25bf9a8871af6dd`.

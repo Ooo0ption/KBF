@@ -36,7 +36,7 @@ class RetryResumeTests(unittest.TestCase):
         self.data=dict(kind='audit',reference=self.rid,protocol='openai-chat',model='fixture',api_key='synthetic-key',base_url='https://fixture.invalid/v1',request_limit=30,token_limit=1000000,consent=True,task_origin='api')
         self.calls=[];self.effects=[]
         self.session=patch('service.requests.Session',side_effect=lambda:Session(self));self.session.start()
-        self.strategy=patch.object(self.app,'strategy',return_value='bare');self.strategy.start()
+        self.strategy=patch.object(self.app,'strategy',return_value='chat_none');self.strategy.start()
         self.sleep=patch.object(kbf.time,'sleep');self.sleep.start()
         original_priced=self.app.priced
         self.priced=patch.object(self.app,'priced',side_effect=lambda d:dict(original_priced(d),concurrency=1));self.priced.start()
@@ -58,7 +58,7 @@ class RetryResumeTests(unittest.TestCase):
         self.assertEqual(sorted(i for g in groups for i,_ in g),list(range(205)))
         task=self.finish();self.assertEqual(task['status'],'complete',task)
         self.assertEqual(task['usage']['requests'],21);self.assertEqual(task['done'],21)
-        self.assertEqual([x['max_tokens'] for x in self.calls],[800]*20+[400])
+        self.assertEqual([x['max_tokens'] for x in self.calls],[900]*20+[450])
         report=self.app.public_report(self.app.store.get('report',task['report']))
         self.assertEqual(report['metrics']['error_rate'],0)
         self.assertEqual(report['environment']['layout'],'domain-batch-10-v1')
@@ -104,7 +104,7 @@ class RetryResumeTests(unittest.TestCase):
         first['status']='running';self.app.store.put('task',first)
         self.app.close();self.app.store.db.close();self.strategy.stop()
         self.app=App(self.root/'data',self.root/'bundled',self.root/'home',codec=lambda b,**kw:b)
-        self.strategy=patch.object(self.app,'strategy',return_value='bare');self.strategy.start()
+        self.strategy=patch.object(self.app,'strategy',return_value='chat_none');self.strategy.start()
         self.priced.stop();original_priced=self.app.priced
         self.priced=patch.object(self.app,'priced',side_effect=lambda d:dict(original_priced(d),concurrency=1));self.priced.start()
         interrupted=self.app.store.get('task',first['id']);self.assertEqual(interrupted['status'],'interrupted')
@@ -113,6 +113,29 @@ class RetryResumeTests(unittest.TestCase):
     def test_refresh_does_not_send_requests(self):
         self.app.dispatch('bootstrap',{});self.app.dispatch('bootstrap',{})
         self.assertEqual(self.calls,[])
+    def test_default_budgets_and_explicit_overrides(self):
+        from service import Usage
+        self.assertEqual(Usage({}).limit_tokens,500000)
+        self.assertEqual(Usage({'transport':'codex-account'}).limit_tokens,1000000)
+        self.assertEqual(Usage({'token_limit':12345}).limit_tokens,12345)
+        self.assertEqual(Usage({}).limit_requests,100)
+    def test_old_token_budget_can_resume_with_new_default(self):
+        original=Session.post
+        def expensive(session,url,**kwargs):
+            response=original(session,url,**kwargs)
+            response.payload['usage']={'prompt_tokens':6000,'completion_tokens':10}
+            return response
+        with patch.object(Session,'post',new=expensive):
+            first=self.finish({**self.data,'token_limit':100000})
+            self.assertEqual(first['status'],'budget_exhausted');self.assertGreater(first['done'],0);self.assertLess(first['done'],21)
+            old_calls=len(self.calls);self.calls=[]
+            resumed={**self.data,'resume_from':first['id']};resumed.pop('token_limit')
+            task=self.finish(resumed)
+        self.assertEqual(task['status'],'complete',task)
+        self.assertEqual(task['usage']['token_limit'],500000)
+        self.assertEqual(len(self.calls),21-first['done'])
+        self.assertEqual(task['usage']['requests'],old_calls+len(self.calls))
+        self.assertGreater(task['usage']['reported_tokens'],100000)
     def test_retries_obey_budget(self):
         self.effects=[429]*3
         task=self.finish({**self.data,'request_limit':2})
@@ -130,6 +153,6 @@ class RetryResumeTests(unittest.TestCase):
         e=self.app.estimate({**self.data,'preparation_id':prep['id']})
         self.assertEqual(e['minimum_requests'],21)
         self.assertEqual(e['projected_audit_tokens'],840)
-        self.assertEqual(self.calls[0]['max_tokens'],800)
+        self.assertEqual(self.calls[0]['max_tokens'],900)
 
 if __name__=='__main__':unittest.main()

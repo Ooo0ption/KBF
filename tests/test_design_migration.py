@@ -14,7 +14,11 @@ class DesignMigrationTests(unittest.TestCase):
         root = Path(self.temp.name)
         self.app = App(root/'data', root/'bundled', root/'home', codec=lambda data,decrypt=False:data)
         self.app.prices.snapshot={'fetched_at':'2026-12-02T00:00:00+00:00','models':{'test/model':{'prompt':'0.000002','completion':'0.000008'}}}
-        self.rid = self.app.store.import_reference(reference())
+        # These two fixed-usage responses represent equal-size batches.
+        ref = reference()
+        for i, probe in enumerate(ref['probes']):
+            probe['name'] = f'object-{i:02d}'
+        self.rid = self.app.store.import_reference(ref)
         self.app.store.calibrate(self.rid,[10.]*20,environment('api'),'fixture')
         self.mock = MockUpstream()
         self.strategy = patch.object(kbf,'discover_thinking_strategy',return_value='bare')
@@ -38,7 +42,13 @@ class DesignMigrationTests(unittest.TestCase):
 
     def test_preflight_usage_carries_into_audit_and_cannot_be_replayed(self):
         pre=self.run_task(kind='check',preflight=True)
-        self.assertEqual(pre['status'],'complete');self.assertEqual(pre['thinking_strategy'],'bare')
+        self.assertEqual(pre['status'],'complete');self.assertEqual(pre['thinking_strategy'],'chat_none')
+        self.assertEqual(self.mock.bodies[0]['reasoning_effort'],'none')
+        self.assertIn('(10) ',self.mock.bodies[0]['messages'][-1]['content'])
+        with patch.object(self.app.local_connections,'scan',side_effect=AssertionError('unexpected scan')):
+            [progress]=self.app.dispatch('task_progress',{'ids':[pre['id']]})
+            self.assertEqual(progress['status'],'complete')
+            self.assertNotIn('preparation_binding',progress)
         self.assertEqual(pre['usage']['requests'],1)
         data=dict(self.data,kind='audit',preparation_id=pre['id'],input_price=2,output_price=8)
         e=self.app.estimate(data)
@@ -92,9 +102,8 @@ class DesignMigrationTests(unittest.TestCase):
         self.assertIsNone(e['projected_audit_tokens']);self.assertTrue(pre['usage']['unknown_usage'])
 
     def test_strategy_discovery_obeys_preflight_cap(self):
-        def discovery(*args,**kwargs):
-            while True:kbf.requests.post(self.mock.url+'/chat/completions',json={'messages':[{'role':'user','content':'OK'}],'max_tokens':10})
-        with patch.object(kbf,'discover_thinking_strategy',side_effect=discovery):
+        self.mock.close();self.mock=MockUpstream(status=400);self.data['base_url']=self.mock.url
+        with patch.object(self.app,'preflight_candidates',return_value=['reasoning_none']*6):
             pre=self.run_task(kind='check',preflight=True)
         self.assertEqual(pre['status'],'budget_exhausted');self.assertEqual(self.mock.calls,5)
         self.assertEqual(pre['usage']['requests'],5);self.assertNotIn('sample_usage',pre)

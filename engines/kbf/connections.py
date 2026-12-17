@@ -4,6 +4,7 @@ import hashlib
 import ctypes
 import json
 import os
+import re
 import secrets
 import threading
 import time
@@ -17,14 +18,36 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import requests
+from transport_pool import SessionPool, transport_key
 import tomlkit
 from urllib3.exceptions import HTTPError as UpstreamStreamError
 
 
-def endpoint_url(base, protocol):
-    parsed = urlsplit(base)
-    if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password or parsed.fragment or parsed.query:
+def config_text(value):
+    """Config fields must be literals. Never use an unresolved variable as a key."""
+    if value is None:return ''
+    if not isinstance(value,str):raise ValueError('invalid_configuration')
+    value=value.strip()
+    if value.startswith(('$','env:','{{')):return ''
+    return value
+
+
+def validate_base(base):
+    if not isinstance(base,str) or any(c.isspace() for c in base) or '\\' in base:
         raise ValueError('invalid_endpoint')
+    try:
+        parsed = urlsplit(base)
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError('invalid_endpoint') from exc
+    if (parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username is not None
+            or parsed.password is not None or '?' in base or '#' in base or port == 0):
+        raise ValueError('invalid_endpoint')
+    return parsed
+
+
+def endpoint_url(base, protocol):
+    parsed = validate_base(base)
     if parsed.scheme == 'http' and parsed.hostname not in ('localhost', '127.0.0.1', '::1'):
         raise ValueError('https_required')
     suffix = {'openai-chat': '/chat/completions', 'openai-responses': '/responses',
@@ -32,17 +55,29 @@ def endpoint_url(base, protocol):
     if suffix is None:
         raise ValueError('unsupported_protocol')
     base = base.rstrip('/')
-    if base.endswith(suffix):
+    # A pasted Base URL owns its version and prefix. Only supply the operation.
+    path = parsed.path.rstrip('/')
+    if path.endswith(suffix):
         return base
-    if any(base.endswith(s) for s in ('/chat/completions', '/responses', '/messages')):
+    if path.endswith(('/chat/completions', '/responses', '/messages')):
         raise ValueError('protocol_path_mismatch')
-    return base + ('' if base.endswith('/v1') or base.endswith('/api/v1') else '/v1') + suffix
+    return base + suffix
+
+
+def claude_code_endpoint(base):
+    """Claude Code's ANTHROPIC_BASE_URL is an SDK root, unlike a manual API URL."""
+    url = endpoint_url(base, 'anthropic-messages')
+    path = urlsplit(base).path.rstrip('/')
+    if path.endswith('/messages') or re.search(r'/v[0-9][\w.-]*$', path):
+        return url
+    return base.rstrip('/') + '/v1/messages'
 
 
 class Relay:
     def __init__(self, config):
         self.config = config
         self.token = secrets.token_urlsafe(32)
+        self.sessions = SessionPool()
         self.client_token = config['api_key'] if config.get('preserve_client_auth') else self.token
         self.count = 0
         self.last_status = None
@@ -100,7 +135,9 @@ class Relay:
                         headers['Authorization'] = 'Bearer ' + config['api_key']
                     extra = '/compact' if path.endswith('/compact') else '/count_tokens' if path.endswith('/count_tokens') else ''
                     query = '?' + self.path.split('?', 1)[1] if '?' in self.path else ''
-                    with requests.post(destination + extra + query, headers=headers, data=body, stream=True,
+                    key = transport_key(config['protocol'], destination, headers)
+                    with relay.sessions.borrow(key) as (session, reused), \
+                            session.post(destination + extra + query, headers=headers, data=body, stream=True,
                                        timeout=(10, 120), allow_redirects=False) as response:
                         relay.last_status = response.status_code
                         event['status']=response.status_code
@@ -136,6 +173,7 @@ class Relay:
     def close(self):
         self.server.shutdown()
         self.server.server_close()
+        self.sessions.close()
 
     def observations(self):
         with self.lock:
@@ -193,8 +231,21 @@ class Recovery:
         self.codec = codec
 
     def paths(self):
-        return {'codex': Path(os.environ.get('CODEX_HOME') or self.home/'.codex') / 'config.toml' if not self.explicit_home else self.home/'.codex/config.toml',
-                'claude': Path(os.environ.get('CLAUDE_CONFIG_DIR') or self.home/'.claude') / 'settings.json' if not self.explicit_home else self.home/'.claude/settings.json'}
+        def folder(override, default):
+            value=None if self.explicit_home else os.environ.get(override)
+            return Path(os.path.expanduser(value)) if value else self.home/default
+        return {'codex':folder('CODEX_HOME','.codex')/'config.toml',
+                'claude':folder('CLAUDE_CONFIG_DIR','.claude')/'settings.json'}
+
+    def snapshot(self, client):
+        # Parse and fingerprint the same bytes. This also avoids inspecting
+        # unrelated clients while estimating or starting a local task.
+        path=self.paths()[client]
+        text=path.read_text('utf-8') if path.exists() else ''
+        data=tomlkit.parse(text) if client=='codex' else json.loads(text or '{}')
+        connection=self._connection(client,data)
+        fingerprint=hashlib.sha256((text+'\0'+connection['api_key']).encode()).hexdigest()
+        return path,data,connection,fingerprint
 
     def load(self, client):
         path = self.paths()[client]
@@ -224,8 +275,7 @@ class Recovery:
         rows = []
         for client in self.paths():
             try:
-                path, data = self.load(client)
-                connection = self.connection(client)
+                path, data, connection, fingerprint = self.snapshot(client)
                 base, key, protocol = (connection[k] for k in ('base_url', 'api_key', 'protocol'))
                 local = urlsplit(base).hostname in ('localhost', '127.0.0.1', '::1')
                 missing = [k for k in ('base_url','model','api_key') if not connection[k]]
@@ -235,9 +285,9 @@ class Recovery:
                 # Never send discovered credentials to the renderer.
                 rows.append({'client': client, 'exists': path.exists(), 'base_url': base,
                              'model': connection['model'], 'protocol': protocol, 'credential_available': bool(key),
-                             'local_original':local, 'missing':missing, 'configuration_id':self.configuration_id(client),
+                             'local_original':local, 'missing':missing, 'configuration_id':fingerprint,
                              'supported':config.get('wire_api','responses')=='responses'})
-            except (ValueError, OSError, TypeError, AttributeError):
+            except (ValueError, OSError, TypeError, AttributeError, OverflowError, RecursionError, tomlkit.exceptions.TOMLKitError):
                 rows.append({'client': client, 'error': 'invalid_configuration'})
         journal = self.journal()
         intact = False
@@ -245,7 +295,7 @@ class Recovery:
             try:
                 _, current = self.load(journal['client'])
                 intact = all(read_path(current,c['path'])==c['after'] for c in journal['changes'])
-            except (ValueError, OSError, TypeError):
+            except (ValueError, OSError, TypeError, AttributeError, RecursionError, tomlkit.exceptions.TOMLKitError):
                 pass
         return {'clients': rows, 'recovery_pending': bool(journal),
                 'pending_client': journal['client'] if journal else None,
@@ -269,25 +319,28 @@ class Recovery:
         """Private configuration reader. Credentials never enter public inspection."""
         if client not in self.paths():
             raise ValueError('unsupported_client')
-        _, data = self.load(client)
+        return self.snapshot(client)[2]
+
+    def _connection(self, client, data):
         auth_scheme = 'bearer'
         model_source = None
         if client == 'codex':
             provider = data.get('model_provider', 'openai')
             config = data.get('model_providers', {}).get(provider, {})
-            base = config.get('base_url', 'https://api.openai.com/v1' if provider == 'openai' else '')
+            base = config.get('base_url',data.get('openai_base_url','https://api.openai.com/v1') if provider=='openai' else '')
             key = config.get('experimental_bearer_token') or os.environ.get(config.get('env_key', ''), '')
             auth_file = self.paths()['codex'].with_name('auth.json')
-            if not key and provider == 'openai' and auth_file.exists():
+            if not key and provider=='openai' and base=='https://api.openai.com/v1' and auth_file.exists():
                 key = json.loads(auth_file.read_text('utf-8')).get('OPENAI_API_KEY', '')
             model = data.get('model', '')
             protocol = 'openai-responses'
         elif client == 'claude':
             env = data.get('env', {})
             base = env.get('ANTHROPIC_BASE_URL', 'https://api.anthropic.com')
-            key = env.get('ANTHROPIC_AUTH_TOKEN') or env.get('ANTHROPIC_API_KEY', '')
-            auth_scheme = 'bearer' if env.get('ANTHROPIC_AUTH_TOKEN') else 'x-api-key'
-            model = env.get('ANTHROPIC_MODEL') or data.get('model', '')
+            bearer=config_text(env.get('ANTHROPIC_AUTH_TOKEN'))
+            key = bearer or env.get('ANTHROPIC_API_KEY', '')
+            auth_scheme = 'bearer' if bearer else 'x-api-key'
+            model = config_text(env.get('ANTHROPIC_MODEL')) or config_text(data.get('model'))
             # A sole allowed model is unambiguous for this test. Multiple allowed
             # models do not establish which model the client currently uses.
             available = data.get('availableModels')
@@ -299,13 +352,12 @@ class Recovery:
             protocol = 'anthropic-messages'
         else:
             raise ValueError('unsupported_client')
+        base,model,key=map(config_text,(base,model,key))
+        if base:validate_base(base)
         return {'name': client, 'base_url': base, 'model': model, 'protocol': protocol, 'api_key': key, 'auth_scheme': auth_scheme, **({'model_source': model_source} if model_source else {})}
 
     def configuration_id(self, client):
-        path, _ = self.load(client)
-        connection = self.connection(client)
-        raw = (path.read_text('utf-8') if path.exists() else '') + '\0' + str(connection['api_key'])
-        return hashlib.sha256(raw.encode()).hexdigest()
+        return self.snapshot(client)[3]
 
     def prepare(self, client, overrides=None, configuration_id=None):
         if self.journal():
@@ -340,6 +392,9 @@ class Recovery:
         endpoint_url(connection['base_url'], connection['protocol'])
         connection['preserve_client_auth'] = (client == 'claude' and bool(original.get('api_key'))
             and all(connection.get(k)==original.get(k) for k in ('base_url','model','api_key','protocol','auth_scheme')))
+        if client == 'claude' and not overrides.get('protocol'):
+            # A selected saved API connection already has its own URL semantics.
+            connection['base_url'] = claude_code_endpoint(connection['base_url'])
         return connection
 
     def discover(self, client):

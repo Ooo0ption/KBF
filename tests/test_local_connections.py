@@ -60,7 +60,16 @@ class LocalDiscoveryTests(unittest.TestCase):
   self.assertEqual(rows[0]['auth_scheme'],'bearer');self.assertNotIn(self.key,json.dumps(rows))
   self.assertEqual(self.path.read_bytes(),before)
   resolved=self.discovery.resolve({'local_id':rows[0]['id'],'configuration_id':rows[0]['configuration_id'],'api_key':'malicious-override','base_url':'https://other.invalid'})
-  self.assertEqual(resolved['api_key'],self.key);self.assertEqual(resolved['base_url'],'https://example.invalid/api/plan')
+  self.assertEqual(resolved['api_key'],self.key)
+  self.assertEqual(rows[0]['base_url'],'https://example.invalid/api/plan')
+  self.assertEqual(resolved['base_url'],'https://example.invalid/api/plan/v1/messages')
+ def test_manual_claude_is_a_literal_api_base_not_an_sdk_root(self):
+  from connections import endpoint_url
+  for base in ('https://example.invalid/api/plan', 'https://example.invalid/api/plan/v3'):
+   row=self.discovery.add_manual({'name':'Manual','client':'claude','base_url':base,'model':'fixture',
+       'protocol':'anthropic-messages','api_key':'synthetic'})
+   resolved=self.discovery.resolve({'local_id':row['id'],'configuration_id':row['configuration_id']})
+   self.assertEqual(endpoint_url(resolved['base_url'],resolved['protocol']),base+'/messages')
  def test_claude_single_allowed_model_is_used_without_modifying_config(self):
   self.original['env'].pop('ANTHROPIC_MODEL')
   self.original['availableModels']=['claude-opus-5-5']
@@ -123,7 +132,7 @@ class LocalDiscoveryTests(unittest.TestCase):
   class Usage:
    requests=0;current_request=0
    def admit(self,p):pass
-   def record(self,p):pass
+   def record(self,p,**kwargs):pass
   LOCAL.usage=Usage();LOCAL.auth_scheme='bearer';LOCAL.auth_key=self.key;LOCAL.auth_endpoint='https://example.invalid/v1/messages';LOCAL.via_proxy=False;LOCAL.proxy_base=None;LOCAL.progress=None;LOCAL.contrast_model=None
   response=SimpleNamespace(status_code=200,json=lambda:{})
   try:
@@ -143,14 +152,20 @@ class LocalDiscoveryTests(unittest.TestCase):
   row=app.local_connections.scan()[0]
   ref=next(r['id'] for r in app.store.catalog() if r['baseline_available'])
   data={'local_id':row['id'],'configuration_id':row['configuration_id'],'reference':ref,'request_limit':100,'token_limit':100000,'kind':'check','preflight':True}
+  # Use valid answers for every domain so the connection test does not
+  # accidentally spend its quote retrying out-of-range year answers.
+  from service import batches, prompt as group_prompt
+  replies={}
+  for group in batches(app.store.reference(ref)['probes']):
+   probes=[p for _,p in group]
+   replies[group_prompt(probes)]='\n'.join(f'({i+1}) {service.kbf.probe_consensus(p)}' for i,p in enumerate(probes))
   sent=[]
   def respond(url,**kwargs):
    self.assertEqual(url,'https://example.invalid/api/plan/v1/messages')
    self.assertEqual(kwargs['headers'].get('Authorization'),'Bearer '+self.key)
    self.assertNotIn('x-api-key',kwargs['headers']);sent.append(kwargs['json'])
    prompt=kwargs['json']['messages'][-1]['content']
-   count=len(re.findall(r'^\(\d+\) ',prompt,re.M))
-   text='\n'.join(f'({i+1}) 1' for i in range(count))
+   text=replies[prompt]
    response=requests.Response();response.status_code=200;response._content=json.dumps({'content':[{'type':'text','text':text}],'usage':{'input_tokens':20,'output_tokens':20}}).encode();return response
   def wait(task):
    end=time.monotonic()+15

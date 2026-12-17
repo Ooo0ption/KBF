@@ -11,12 +11,12 @@ with tempfile.TemporaryDirectory(prefix='mm-failed-answer-') as tmp:
  class Mock(BaseHTTPRequestHandler):
   def log_message(self,*a):pass
   def do_POST(self):
-   body=json.loads(self.rfile.read(int(self.headers['Content-Length'])));calls.append(body.get('thinking'))
-   status=200
-   answer='\n'.join(f'({i+1}) 10' for i in range(10)) if len(calls)==1 else '(1) 10\n(1) 20\n原始失败内容 '+('x'*800)+' synthetic'
+   body=json.loads(self.rfile.read(int(self.headers['Content-Length'])));calls.append((body.get('thinking'),body.get('output_config')))
+   status=400 if body.get('thinking') else 200
+   answer='(1) 10\n(1) 20\n原始失败内容 '+('x'*800)+' synthetic'
    payload={'content':[{'type':'thinking','thinking':'NEVER_SAVE_THINKING'},{'type':'text','text':answer}],'stop_reason':'end_turn','usage':{'input_tokens':100,'output_tokens':20}}
-   # Discovery should accept the first response; failure begins at the sample.
-   if len(calls)==1:payload['content']=payload['content'][1:]
+   if not body.get('thinking'):payload['content']=payload['content'][1:]
+   # The first two controls are rejected. Bare mode still validates both answers.
    self.send_response(status);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(json.dumps(payload).encode())
  server=ThreadingHTTPServer(('127.0.0.1',0),Mock);threading.Thread(target=server.serve_forever,daemon=True).start()
  env={**os.environ,'MODELMONITOR_TEST_HOME':str(folder/'home'),'PATH':'/usr/bin:/bin'}
@@ -33,6 +33,7 @@ with tempfile.TemporaryDirectory(prefix='mm-failed-answer-') as tmp:
    if t['status']!='running':break
    time.sleep(.02)
   assert t['status']=='numbering_conflict',t
+  assert calls==[({'type':'disabled'},None),({'type':'adaptive'},{'effort':'low'}),(None,{'effort':'low'}),(None,{'effort':'low'})],calls
   exports=[call('settings_log',{'id':t['id']}),call('logs_export',{'id':t['id']})['logs'][0],call('task_log_export',{'id':t['id']})]
   for out in exports:
    events=[e for e in out['events'] if e['event']=='failed_answer']

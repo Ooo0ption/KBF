@@ -1,12 +1,11 @@
 # ModelMonitor Desktop
 
-[Download macOS installers — desktop-v0.0.0](https://github.com/Ooo0ption/KBF/releases/tag/desktop-v0.0.0)
-
-Installers, checksums, and release reports are attached to the GitHub Release.
+[Download for macOS on Apple Silicon](https://github.com/Ooo0ption/KBF/releases/latest/download/ModelMonitor-mac-arm64.dmg) · [ZIP, checksums and release notes](https://github.com/Ooo0ption/KBF/releases/latest)
 
 ModelMonitor is a local desktop app for comparing model responses against reference probes. It provides local connection discovery, direct API tests, copy-and-paste tests, a reference library, history, and diagnostic exports. The interface supports English and Chinese, with day and night themes.
 
-**Current version:** 0.0.0  
+**Current version:** 0.0.5
+
 **Supported release:** macOS 13 or later, Apple Silicon (arm64)
 
 This build is ad-hoc signed and has not been signed with an Apple Developer ID or notarized. Test results describe reference disagreement; they do not establish model identity or prove that a provider has substituted a model.
@@ -35,9 +34,31 @@ Using the ZIP instead of the DMG does not resolve this warning: macOS checks the
 4. **Conversation test:** copy the probes into the target conversation, then paste the complete response back into ModelMonitor for local comparison.
 5. **Settings:** locate your reference and log folders, export history and diagnostics, or change language and appearance. Add reference JSON files to **My reference files**, then refresh the library.
 
+For **API test** and manually added **Local connections**, paste the provider’s base URL or full endpoint. Keep any version path such as `/v1` or `/api/plan/v3`. ModelMonitor adds only the missing protocol suffix (`/responses`, `/chat/completions`, or `/messages`). For example, `/api/plan/v3` with OpenAI Responses becomes `/api/plan/v3/responses`. If you see HTTP 404, check the path, protocol and model name.
+
 All costs are estimates based on the corresponding OpenRouter model price. They are not provider invoices or subscription deductions. Preflight requests may also consume credits. Missing prices or usage are shown as unknown.
 
 Bundled references ship with the app. User references, history, and logs are stored in the application data directory and survive app upgrades. The client takeover page is currently hidden; the underlying takeover and restore functionality remains available in the code. A local connection test is not continuous monitoring of all client traffic.
+
+Default full-test limits are **100 requests and 500,000 tokens**. Codex official-account tests retain a **1,000,000-token** default. Preflight and audit usage count toward the total; preflight retains its separate smaller cap. You can adjust these limits in the test budget settings. Changing these limits does not increase a confirmed audit estimate. A resumed task keeps the original spending cap, completed batches and previous usage.
+
+API batches share up to **90 output tokens per question**. One question allows 90 output tokens and ten allow 900. Preflight attempts share one sample's output allowance. A truncated answer stops the test without an automatic retry. If reasoning consumes the allowance, the app pauses. You can still use conversation testing.
+
+The preflight charge is separate from the estimated audit cap. Each audit request, including a retry, reserves room in the original estimate before it is sent. Reservations cover the largest input observed so far and the requested output limit. Longer API prompts also reserve one token for each additional UTF-8 byte over the sample length when this raises the input estimate. Near the cap the app waits for pending usage, reduces the API output limit or stops. Native Codex controls its own output, so the app reserves a sample per request. Unknown prices use the displayed token limit. If the sample usage cannot be verified, the app blocks the audit.
+
+The app uses OpenRouter text rates for estimates. A provider may apply different rates, add hidden input or exceed its requested output limit. A request already in flight can consume more than reserved. Use a provider-enforced spending limit for a binding billing cap.
+
+## Understanding test duration
+
+For API connections, a successful first sample checks the endpoint, inspects Thinking metadata, and estimates usage in one model request. An incompatible parameter, reasoning after a request to disable it, a malformed answer, or a temporary network failure may require more attempts. Preflight usage counts toward the task budget. A full audit uses fresh answers and can run two batches at a time. Native Codex account tests remain sequential.
+
+For local API connections and API tests, ModelMonitor requests reasoning off where available, then tries Minimal or Low as supported. Models known to require reasoning, including Claude Opus 5.5, start at Low. A complete, metered sample may contain reasoning at Minimal or Low. The audit and any resumed batches keep the accepted setting and the original cap. The app stops if the endpoint rejects all supported controls. Task details distinguish the requested effort from evidence returned by the provider. A gateway may ignore a request or omit reasoning usage.
+
+With a compatible Codex CLI, ModelMonitor starts a private worker and gives each batch a new temporary conversation. A successful preflight can keep that worker available for up to two minutes. The worker exits after an audit, a cancellation, a failure, or an account change. If the CLI cannot start the private worker, the app can use a separate CLI invocation for each batch.
+
+Direct APIs and supported Claude Code and Kimi CLI connections share the local engine. Each concurrent request gets its own HTTP session. The engine keeps at most two idle sessions for up to two minutes and clears cookies after each request. A server may close its connection sooner. In the task log, `worker_reused` identifies a warm Codex process and `session_reused` identifies a reused HTTP session. Each batch still needs a fresh model response.
+
+Task details show elapsed time, network time, retry waits, and other work. For new API tests, overlapping requests count once and retry waits exclude time when another request was active. Network time includes service processing and generation. A terminal command that prints the first streamed token measures a different interval from the app, which needs the complete answer to validate a batch. For a fair comparison, use the same route, model, prompt, settings, and full response.
 
 ## Local connection troubleshooting
 
@@ -45,18 +66,26 @@ Bundled references ship with the app. User references, history, and logs are sto
 
 Automatic discovery currently covers supported Codex, Claude Code, and Kimi CLI configuration locations. It may miss connections configured in custom directories, project-specific settings, terminal environment variables, or other launch-time overrides. The discovered list is not a complete inventory and does not confirm which connection a running client is actually using. A missing connection does not mean that you are signed out or that the connection is invalid.
 
+The path shown on a connection card identifies its source. **Default config** reflects the file on disk. **Ready to test** means the app found the required settings. Preflight checks the actual endpoint. If you change the default model, account, or configuration file, refresh the list and run a fresh preflight.
+
 If your connection is missing, refresh **Local connections**. For a supported API connection, use the **+** button in **Discovered connections** to add it manually. If your configuration or login method cannot be used for automatic testing, use **Conversation test**: copy the probes into your client and paste the complete response back into ModelMonitor. You do not need to supply an API key for a conversation test.
 
 - **Codex is signed in, but not found:** refresh Local connections. ModelMonitor searches common Homebrew, nvm, fnm, Volta, mise, asdf, pnpm, and custom npm-prefix locations, even when launched from Finder with a limited PATH. For npm installations it also supplies the Node runtime next to the selected launcher. A missing or unlaunchable executable is reported separately from an installed version older than 0.172.0. Signing in again does not fix a missing executable.
 - **Claude Code subscription login:** automatic tests through Claude subscription or managed-account login are not supported in this build. A missing API key does not establish that you are signed out. Select **Go to conversation test**, copy the probes into Claude Code, and paste the response back for comparison. Existing third-party API-key configurations, such as a configured Kimi endpoint, remain supported. ModelMonitor does not extract subscription tokens or open the system keychain to inspect this login.
 
-## Adding new reference probes from GitHub
+## Updating reference probes from GitHub
 
-Get reference files from the [ModelMonitor GitHub repository](https://github.com/Ooo0ption/KBF/tree/desktop). In the repository, open `resources/references/` and choose the `.json` file for the model and reference version you want to test.
+1. Open **References** and select **Update from GitHub**. You can continue using the app during the check.
+2. When the update finishes, expand a model family and choose **Use for test**. You can still select older versions in the test form.
+3. To switch folders, expand **Update source**, paste a trusted public folder link such as `https://github.com/OWNER/REPO/tree/main/probes`, and choose **Update from GitHub**. The app saves the link after a successful check. **Restore default** fills in the project's original URL.
 
-### Download and load a reference
+The default source is the [KBF probe library on the main branch](https://github.com/Ooo0ption/KBF/tree/main/probes). It includes standalone JSON files in `probes/reference/` and `probes/reference_YYYYMM/`. New monthly collections are discovered on the next check. Experimental and generated folders are excluded. For a custom public GitHub folder, the updater reads JSON files directly inside the selected folder.
 
-1. Download the actual JSON file from GitHub using its raw-file download option. Do not save the GitHub HTML preview as a `.json` file. If you download the repository ZIP instead, extract it first and locate `resources/references/`.
+Updates are manual. ModelMonitor reads the directory from GitHub and downloads changed files from `raw.githubusercontent.com` without GitHub credentials or model requests. It checks each Git file ID and validates the reference format before committing the entire update to the local database. A failed check leaves your library intact. Existing test selections, user files and history stay in place. The ↻ button reloads local files only.
+
+### Manual download and import
+
+1. Download the actual JSON file from GitHub using its raw-file download option. Do not save the GitHub HTML preview as a `.json` file. If you download the repository ZIP instead, extract it first and locate `probes/reference/` or the desired monthly collection.
 2. In ModelMonitor, open **Settings → My reference files → Open folder**.
 3. Copy or drag the downloaded `.json` file directly into that folder. Do not leave it inside a ZIP archive or a nested folder.
 4. Return to **References** and click **Refresh references**.
@@ -82,9 +111,9 @@ Prefer the folder opened from Settings, which shows the directory used by your i
 
 ### Contributing reference files
 
-To make a new reference available to other users, propose its JSON file under `resources/references/` in the [project repository](https://github.com/Ooo0ption/KBF/tree/desktop). Include the model/version, acquisition method, and relevant self-test information with your contribution. Do not include API keys, account tokens, private conversation content, or local connection files.
+To make a new reference available to other users, propose its JSON file in a [KBF reference collection on the main branch](https://github.com/Ooo0ption/KBF/tree/main/probes). Include the model/version, acquisition method, and relevant self-test information with your contribution. Do not include API keys, account tokens, private conversation content, or local connection files.
 
-Adding a file to your local reference folder does not upload it to GitHub, and the app does not automatically download new GitHub references. Future updates can be installed using the same download-and-refresh steps.
+Publish standalone reference JSON files directly in the selected directory. Keep other JSON files and exported bundles elsewhere. Include the reference timestamp and a valid self-test for automatic testing. Use a branch name without slashes. Each update accepts up to 64 MB of changed files. Custom folders must have fewer than 1,000 directory entries. Uploading new probes to that folder does not require rebuilding the app. The app never uploads local references.
 
 ## Interpreting results
 
@@ -118,13 +147,15 @@ npm run package:release
 
 `test:release` uses isolated data directories, synthetic account fixtures, and loopback model services. It does not use real accounts or paid model requests. The older `test:mac` and `test:ui` scripts retain assertions for previous layouts; use `test:release` for current packaged acceptance. Build and test working files are excluded from distribution.
 
+After building on macOS arm64, run `node scripts/benchmark-desktop-latency.cjs` to compare three UI preflights against curl using identical sample bodies on a local test server. It also checks an eight-batch audit with alternating delays. Set `MODELMONITOR_EXECUTABLE` to compare another build. The benchmark uses temporary data and synthetic credentials.
+
 The packaging command requires an empty `release/` directory to avoid silently overwriting published artifacts. Move or explicitly remove previous release files before generating replacements.
 
 ## Publishing on GitHub
 
 Upload the installers and supporting files in `release/` as GitHub Release assets. Binary installers do not need to be committed to the source repository.
 
-GitHub Releases still require a Git tag, such as `v0.0.0`. The local directory and installer filenames do not need a version suffix; the app and manifest retain the version. Commit the intended source changes before creating the tag so GitHub's generated source archive corresponds to the installer. Uncommitted local changes are not automatically included in that archive.
+Tag the matching commit on the [KBF desktop branch](https://github.com/Ooo0ption/KBF/tree/desktop) using the `desktop-vX.Y.Z` convention and publish the installer files to [KBF Releases](https://github.com/Ooo0ption/KBF/releases). The local directory and installer filenames do not need a version suffix; the app and manifest retain the version. Commit the intended source changes before creating the tag so GitHub's generated source archive corresponds to the installer. Uncommitted local changes are not automatically included in that archive.
 
 Windows build entry points remain in the source, but this release validates only macOS arm64. No Windows or Intel Mac installer is provided by this build.
 
@@ -136,6 +167,7 @@ Windows build entry points remain in the source, but this release validates only
 | `engines/kbf/` | Local engine, requests, estimates, validation, recovery, and logs |
 | `resources/references/` | Bundled reference files |
 | `scripts/` and `tests/` | Packaging and isolated validation |
+| `docs/release/` | Installation guide, changelog and third-party notices |
 | `build/package/` | Uncompressed app and build working files; not release assets |
 | `release/` | Installers, documentation, manifest, verification, and SHA-256 checksums |
 

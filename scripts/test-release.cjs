@@ -17,6 +17,7 @@ const cases=[
  [python,'scripts/test-native-codex-engine.py'],
  [process.execPath,'scripts/test-click-smoke.cjs'],
  [process.execPath,'scripts/test-compact-local.cjs'],
+ [process.execPath,'scripts/test-connection-switch.cjs'],
 ];
 const checks=[];
 const acceptance=path.join(root,'build/qa/release/acceptance.json');

@@ -458,6 +458,9 @@ def binomial_p(k, n, p0):
 
 # ── API Query ──
 
+# API cloze requests share one output limit across all questions in a group.
+CLOZE_TOKENS_PER_QUESTION = 90
+
 # Thinking suppression strategies (tried in order during discovery)
 # Different API providers and relay services handle thinking/reasoning suppression
 # in incompatible ways. Some accept OpenAI-style reasoning effort, some accept
@@ -465,7 +468,7 @@ def binomial_p(k, n, p0):
 # simply don't think at all. We try each strategy in order and cache the first
 # one that produces parseable output for the current session.
 #
-# If every strategy fails, we fall back to "bare_expanded": no suppression at
+# The opt-in CLI fallback "bare_expanded" uses no suppression at
 # all, but the per-batch max_tokens budget is multiplied by
 # THINKING_FALLBACK_TOKEN_MULTIPLIER so the model has room to both think AND
 # emit a parseable answer. Only if THAT fails do we raise RuntimeError.
@@ -524,7 +527,7 @@ def apply_thinking_strategy(strategy, payload, messages):
 
 
 def discover_thinking_strategy(protocol, model, api_base, api_key,
-                                temp=0.0, provider=None, *, strategies=None, inspect_response=None):
+                                temp=0.0, provider=None, *, strategies=None, inspect_response=None, allow_expanded=False):
     """Probe the endpoint to find a working thinking suppression strategy.
 
     Protocol-agnostic: uses `build_request` so the same loop works for
@@ -534,7 +537,7 @@ def discover_thinking_strategy(protocol, model, api_base, api_key,
 
     Sends a 10-item cloze batch (matching the real test format exactly) under
     each strategy and returns the first one that yields ≥ 5/10 parseable
-    numeric answers. If no strategy works, retries with `bare` and
+    numeric answers. If no strategy works and allow_expanded is true, retries with `bare` and
     `BATCH_MAX_TOKENS * THINKING_FALLBACK_TOKEN_MULTIPLIER` so the model has
     room to think AND emit an answer; on success returns
     BARE_EXPANDED_STRATEGY. Only if that final attempt also fails does it
@@ -553,7 +556,7 @@ def discover_thinking_strategy(protocol, model, api_base, api_key,
         "(10) The melting point of pure ice at standard pressure in degrees Celsius is ___"
     )
     probe_user = USER_TPL.format(sentences=probe_sentences)
-    BATCH_MAX_TOKENS = 80 * 10  # must match cloze_query_batch: 80 * len(batch)
+    BATCH_MAX_TOKENS = CLOZE_TOKENS_PER_QUESTION * 10
 
     # Collect first non-transient failure body per strategy so the caller can
     # surface the real cause (bad model name, invalid provider pin, auth, …)
@@ -644,6 +647,12 @@ def discover_thinking_strategy(protocol, model, api_base, api_key,
         if fail:
             failures.append(fail)
 
+    # The desktop never accepts the expanded strategy. Avoid paying for a
+    # large discovery request whose result the caller would discard.
+    if not allow_expanded:
+        discover_thinking_strategy.last_failures = failures
+        return None
+
     # Last-ditch fallback: let the model think freely, just give it room.
     expanded = BATCH_MAX_TOKENS * THINKING_FALLBACK_TOKEN_MULTIPLIER
     n_valid, _rt, fail = _try_once("bare", expanded)
@@ -708,6 +717,7 @@ def query_api(model, sys_prompt, user_prompt, temp=0.0, max_tokens=2000,
         if cache_key not in THINKING_STRATEGY_CACHE:
             discovered = discover_thinking_strategy(
                 protocol, model, api_base, api_key, temp, provider=provider,
+                allow_expanded=ALLOW_THINKING_FALLBACK,
             )
             if discovered is None:
                 fails = getattr(discover_thinking_strategy, "last_failures", [])
@@ -757,10 +767,8 @@ def query_api(model, sys_prompt, user_prompt, temp=0.0, max_tokens=2000,
                 else:
                     print(
                         f"\nERROR: No thinking-suppression strategy worked "
-                        f"for {api_base} [{protocol}] (model={model}), even "
-                        f"after retrying 'bare' with "
-                        f"{THINKING_FALLBACK_TOKEN_MULTIPLIER}× the token "
-                        f"budget. Per-strategy responses:\n{detail}\n\n"
+                        f"for {api_base} [{protocol}] (model={model}). "
+                        f"Per-strategy responses:\n{detail}\n\n"
                         f"You have two options:\n"
                         f"  1. Add a new strategy that this endpoint accepts "
                         f"— edit THINKING_STRATEGIES and "
@@ -928,7 +936,7 @@ def cloze_query_batch(model, probes, sys_prompt="", temp=0.0, batch_size=10,
             all_attempts = []
             for retry in range(1 + max_retries):
                 resp_text, usage = query_api(model, sys_prompt, prompt, temp=temp,
-                                             max_tokens=80 * len(batch),
+                                             max_tokens=CLOZE_TOKENS_PER_QUESTION * len(batch),
                                              api_base=api_base, api_key=api_key,
                                              provider=provider, protocol=protocol)
                 vv = extract_nums(resp_text, len(batch), vr)

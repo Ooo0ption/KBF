@@ -58,9 +58,14 @@ class CodexAccountTests(unittest.TestCase):
   self.assertEqual(calls,[10,10,10,10]);self.assertEqual(first['usage']['requests'],5)
   with patch('codex_jobs.execute_batch',side_effect=self.batch) as execute:
    resumed=self.finish({**audit,'resume_from':first['id'],'preparation_id':''})
-  self.assertEqual(resumed['status'],'complete',resumed);self.assertEqual(resumed['usage']['requests'],25)
-  self.assertEqual([c.kwargs['probe_count'] for c in execute.call_args_list],[10]*19+[5])
-  self.assertEqual(resumed['done'],21)
+  # Three paid retry attempts leave room for 17 more samples, not 20.
+  self.assertEqual(resumed['status'],'forecast_limit',resumed)
+  self.assertEqual(resumed['usage']['requests'],22)
+  self.assertEqual(resumed['usage']['audit_budget']['used_tokens'],630)
+  self.assertEqual(resumed['usage']['audit_budget']['limit_tokens'],630)
+  self.assertEqual([c.kwargs['probe_count'] for c in execute.call_args_list],[10]*18)
+  self.assertEqual(resumed['done'],18)
+  self.assertEqual(len(self.app.store.get('partial',resumed['id'])['completed']),180)
  def test_account_switch_invalidates_previous_confirmation(self):
   self.login['tokens']['account_id']='another';self.auth.write_text(json.dumps(self.login))
   with self.assertRaisesRegex(ValueError,'client_configuration_changed'):self.app.dispatch('estimate',self.data)

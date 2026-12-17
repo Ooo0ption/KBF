@@ -25,18 +25,20 @@ def run_account(app,task,data,usage,progress):
         LOCAL.batch_size=len(group)
         if usage.cancel.is_set():raise TaskStop('cancelled')
         # Reject account/config switches before every batch, not just at confirmation.
-        current=app.local_connections.resolve(data)
         probes=[p for _,p in group]
         for attempt in range(3):
             current=app.local_connections.resolve(data)
             try:
-                text,evidence=execute_batch(current['_codex_home'],data['model'],prompt(probes),kbf.TEST_SYS_PROMPT,usage,progress,mock_upstream=app.codex_mock_upstream,probe_count=len(probes))
+                text,evidence=execute_batch(current['_codex_home'],data['model'],prompt(probes),kbf.TEST_SYS_PROMPT,usage,progress,
+                    mock_upstream=app.codex_mock_upstream, probe_count=len(probes), pool=getattr(app, 'native', None),
+                    configuration_id=current.get('configuration_id'), batch=number+1)
                 break
             except ValueError as exc:
                 if str(exc) not in ('connection_failed','upstream_error','rate_limited') or attempt==2:raise
                 retry_wait(str(exc),attempt)
         task['connection_result']={'state':'usable','checked_at':now()}
         task['native_execution']=evidence
+        usage.check_forecast()
         try:values,info=parse_answers(text,probes)
         except ValueError:
             app.failed_answer(task,usage,number+1,group,attempt+1,text,'invalid_answer')

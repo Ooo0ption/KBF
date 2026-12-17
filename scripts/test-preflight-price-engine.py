@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory(prefix='mm-price-scope-') as tmp:
  class Mock(BaseHTTPRequestHandler):
   def log_message(self,*a):pass
   def do_POST(self):
-   body=json.loads(self.rfile.read(int(self.headers['Content-Length'])));calls.append(body.get('thinking'))
+   body=json.loads(self.rfile.read(int(self.headers['Content-Length'])));calls.append((body.get('thinking'),body.get('output_config')))
    status=400 if len(calls)<=2 else 200
    payload={'error':{'type':'invalid_request'}} if status==400 else {'content':[{'type':'text','text':'\n'.join(f'({i+1}) 10' for i in range(10))}],'stop_reason':'end_turn','usage':{'input_tokens':100,'output_tokens':20}}
    self.send_response(status);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(json.dumps(payload).encode())
@@ -29,13 +29,14 @@ with tempfile.TemporaryDirectory(prefix='mm-price-scope-') as tmp:
    t=next(x for x in call('bootstrap')['tasks'] if x['id']==t['id'])
    if t['status']!='running':break
    time.sleep(.02)
-  assert t['status']=='complete' and len(calls)==4,t
+  assert t['status']=='complete' and len(calls)==3,t
+  assert calls==[({'type':'disabled'},None),({'type':'adaptive'},{'effort':'low'}),(None,{'effort':'low'})],calls
   assert t['usage']['unknown_usage'] and not t['sample_usage']['unknown_usage'],t
   cost=call('estimate',{**opts,'kind':'audit','preflight':False,'preparation_id':t['id']})
   assert abs(cost['projected_audit_cost']-.0016)<1e-12 and cost['projected_audit_tokens']==240,cost
   assert cost['preparation_cost'] is None,cost
-  assert len(calls)==4,'estimate must not issue model requests'
-  print('PACKAGED_SAMPLE_PRICE_PASS: two rejected strategies + complete sample; audit USD 0.0016, preparation cost remains unknown, exactly four loopback calls')
+  assert len(calls)==3,'estimate must not issue model requests'
+  print('PACKAGED_SAMPLE_PRICE_PASS: two rejected strategies + complete sample; audit USD 0.0016, preparation cost remains unknown, exactly three loopback calls')
  finally:
   if proc.poll() is None:
    try:call('shutdown');proc.wait(timeout=10)

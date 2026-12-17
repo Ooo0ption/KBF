@@ -27,6 +27,12 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def git_blob_id(raw):
+    # GitHub's Contents API describes bytes, including whitespace and BOM.
+    header = f'blob {len(raw)}\0'.encode('ascii')
+    return hashlib.sha1(header + raw, usedforsecurity=False).hexdigest()
+
+
 def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False,
                                      separators=(',', ':'), allow_nan=False).encode()).hexdigest()
@@ -133,15 +139,21 @@ class Store:
         self.refs = {}
         self.generated_ids = set()
         self.bundled_ids = set()
+        self.bundled_blobs = set()
+        self.github_sources = {}
+        previous = self.list('github_sync')
+        self.github_cache = previous[0] if previous else {}
         self._user_files = {}
         self.reference_errors = []
         for path in sorted(Path(bundled).glob('*.json')):
             try:
-                ref = json.loads(path.read_text('utf-8'))
+                raw = path.read_bytes()
+                ref = json.loads(raw.decode('utf-8-sig'))
                 self.validate_reference(ref)
-                self.refs[digest(ref)] = ref
-                if path.parent == Path(bundled):
-                    self.bundled_ids.add(digest(ref))
+                key = digest(ref)
+                self.refs[key] = ref
+                self.bundled_ids.add(key)
+                self.bundled_blobs.add(git_blob_id(raw))
             except (ValueError, KeyError, TypeError):
                 continue
         for item in self.list('generated_reference'):
@@ -152,7 +164,53 @@ class Store:
             self.refs[item['id']] = ref
             if item['id'] not in self.bundled_ids:
                 self.generated_ids.add(item['id'])
+        for item in self.list('github_reference'):
+            key = item['id']
+            if key in self.bundled_ids or key in self.generated_ids:
+                continue
+            try:
+                self.reference(key)  # Validate the saved immutable snapshot.
+            except ValueError:
+                continue
+            self.github_sources[key] = item
         self.refresh_user_references()
+
+    def github_blobs(self):
+        with self.lock:
+            active = self.bundled_ids | self.generated_ids | set(self.github_sources)
+            active.update(item['id'] for item in self._user_files.values() if item.get('id'))
+            # The same JSON can be published with different whitespace or line endings.
+            aliases = {blob for blob, key in self.github_cache.get('aliases', {}).items() if key in active}
+            return aliases | self.bundled_blobs | {item['blob'] for item in self.github_sources.values()}
+
+    def save_github_references(self, source, checked, downloaded):
+        # A failed update never exposes half a release. Persist snapshots and
+        # their provenance in one transaction, publishing to memory after commit.
+        with self.lock:
+            known = self.bundled_ids | self.generated_ids | set(self.github_sources)
+            local = {item.get('id') for item in self._user_files.values()}
+            additions = {}
+            aliases = dict(self.github_cache.get('aliases', {}))
+            for blob, key, path, ref in downloaded:
+                if key in known or key in local or key in additions:
+                    aliases[blob] = key
+                    continue
+                metadata = dict(id=key, source=source, blob=blob, path=path, checked=checked)
+                additions[key] = (ref, metadata)
+            with self.db:
+                for key, (ref, metadata) in additions.items():
+                    for kind, record in (('reference_snapshot', dict(id=key, reference_data=ref)),
+                                         ('github_reference', metadata)):
+                        self.db.execute('INSERT OR REPLACE INTO items VALUES (?,?,?)',
+                                        (kind, key, json.dumps(record, ensure_ascii=False, allow_nan=False)))
+                info = dict(id='latest', source=source, checked=checked, aliases=aliases)
+                self.db.execute('INSERT OR REPLACE INTO items VALUES (?,?,?)',
+                                ('github_sync', 'latest', json.dumps(info)))
+            self.github_cache = info
+            for key, (ref, metadata) in additions.items():
+                self.refs[key] = ref
+                self.github_sources[key] = metadata
+            return len(additions)
 
     def refresh_user_references(self):
         # Only changed files are parsed. Never rewrite user files or replace a
@@ -237,19 +295,20 @@ class Store:
     def catalog(self):
         self.refresh_user_references()
         with self.lock:
-            active = self.bundled_ids | self.generated_ids | {item['id'] for item in self._user_files.values() if item.get('id')}
+            active = self.bundled_ids | self.generated_ids | set(self.github_sources) | {item['id'] for item in self._user_files.values() if item.get('id')}
             references = [(key,ref) for key,ref in self.refs.items() if key in active]
         counts=Counter(c['reference'] for c in self.list('calibration') if c.get('source') != 'reference-self-test')
         return [{'id': key, 'model': ref['reference_model'], 'version': key[:12],
                  'date': ref.get('timestamp', ''), 'count': len(ref['probes']),
-                 'source': 'bundled' if key in self.bundled_ids else 'user',
+                 'source': 'bundled' if key in self.bundled_ids else 'github' if key in self.github_sources else 'user',
+                 'synced': self.github_sources.get(key, {}).get('checked', ''),
                  'method': METHOD, 'family': re.match(r'[a-zA-Z]+',ref['reference_model'].split('/')[-1]).group(0) if re.match(r'[a-zA-Z]+',ref['reference_model'].split('/')[-1]) else 'other',
                  'provider': self.collection_provider(ref),
                  'baseline_available': self.has_reference_baseline(key),
                  'calibration_count': counts[key],
                  'purpose': (self.metadata(key)).get('purpose', 'published-reference' if key in self.bundled_ids else 'baseline'),
                  'source_note': (self.metadata(key)).get('source_note', ''),
-                 'provenance': 'KBF 6b4c403' if key in self.bundled_ids else 'user',
+                 'provenance': 'KBF 6b4c403' if key in self.bundled_ids else self.github_sources.get(key, {}).get('source', 'user'),
                  'conditions_recorded': bool(ref.get('test_config'))} for key, ref in references]
 
     @staticmethod

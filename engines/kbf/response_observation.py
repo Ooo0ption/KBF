@@ -13,6 +13,9 @@ def observe_response(data, output_limit=None):
     choices=data.get('choices')
     choices=choices if isinstance(choices,list) else []
     first=choices[0] if choices and isinstance(choices[0],dict) else {}
+    message=first.get('message')
+    if isinstance(message,dict) and any(message.get(k) for k in ('reasoning','reasoning_content','reasoning_details')):
+        thinking_blocks+=1
     incomplete=data.get('incomplete_details')
     incomplete=incomplete if isinstance(incomplete,dict) else {}
     reason=data.get('stop_reason') or first.get('finish_reason') or incomplete.get('reason')

@@ -21,7 +21,7 @@ class FormatGuardTests(unittest.TestCase):
  def tearDown(self):self.server.close();self.app.close();self.app.store.db.close();self.tmp.cleanup()
  def run_task(self,**changes):
   data={**self.data,**changes};estimate=self.app.estimate(data)
-  with patch.object(kbf,'discover_thinking_strategy',return_value='bare'):
+  with patch.object(self.app,'strategy',return_value='chat_none'):
    t=self.app.start({**data,'consent':True,'confirmation':estimate['confirmation']})
    deadline=time.monotonic()+5
    while self.app.worker_lock.locked() and time.monotonic()<deadline:time.sleep(.01)

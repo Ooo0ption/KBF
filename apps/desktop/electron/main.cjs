@@ -15,7 +15,7 @@ let startEngine, restarting, restartCount=0;
 const tr=(zh,en)=>currentLanguage==='zh'?zh:en;
 const pending = new Map();
 const root = path.resolve(__dirname, '../../..');
-const allowed = new Set(['ui_language','bootstrap','questions','manual','manual_calibrate','estimate','start','cancel',
+const allowed = new Set(['ui_language','bootstrap','reference_sync','reference_sync_status','task_progress','questions','manual','manual_calibrate','estimate','start','cancel',
   'draft_save','draft_load','manual_session_create','report_export','reanalyze','proxy_start','takeover','restore','restore_preserve','proxy_stop','local_scan','local_add_manual','task_log_export','settings_logs','settings_log']);
 const entry = pathToFileURL(path.join(root, 'dist/index.html')).href;
 // Keep the existing data location and one lock across source/packaged versions.
@@ -65,7 +65,8 @@ function saveConnection(data) {
     throw new Error('credential_storage_unavailable');
   const rows = credentials();
   const existing = rows.find(row => row.id === data.connection_id);
-  const key = data.api_key || existing?.api_key;
+  const sameEndpoint=existing && existing.base_url===data.base_url && existing.protocol===data.protocol;
+  const key = data.api_key || (sameEndpoint && existing.api_key);
   if (!key || !data.base_url || !data.model || !String(data.name || '').trim()) throw new Error('connection_required');
   const row = { id: existing?.id || require('node:crypto').randomUUID(), name: String(data.name).trim().slice(0,80),
     base_url: String(data.base_url), model: String(data.model), protocol: String(data.protocol), api_key:String(key),
@@ -132,7 +133,9 @@ else {
       if (data.connection_id && ['start','estimate','proxy_start'].includes(action)) {
         const connection = transientConnections.get(data.connection_id) || (savedConnectionsUnlocked ? credentials().find(c => c.id === data.connection_id) : null);
         if (!connection) throw new Error('connection_required');
-        data = { ...data, ...connection };
+        if ((data.base_url && data.base_url!==connection.base_url) ||
+            (data.protocol && data.protocol!==connection.protocol)) throw new Error('connection_required');
+        data = { ...data, ...connection, model: data.model ?? connection.model, api_key: data.api_key || connection.api_key };
       }
       if (['start','estimate'].includes(action) && data.contrast_id) {
         const contrast = savedConnectionsUnlocked ? credentials().find(c => c.id === data.contrast_id) : null;

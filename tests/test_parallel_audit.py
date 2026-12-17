@@ -33,7 +33,7 @@ class ParallelAuditTests(unittest.TestCase):
                 finally:
                     with owner.guard:owner.active-=1
             def close(self):pass
-        self.patches=[patch('service.requests.Session',Session),patch.object(self.app,'strategy',return_value='bare'),patch.object(kbf.time,'sleep')]
+        self.patches=[patch('service.requests.Session',Session),patch.object(self.app,'strategy',return_value='chat_none'),patch.object(kbf.time,'sleep')]
         for p in self.patches:p.start()
     def tearDown(self):
         for p in reversed(self.patches):p.stop()
@@ -46,13 +46,15 @@ class ParallelAuditTests(unittest.TestCase):
         return self.app.store.get('task',task['id'])
     def events(self,t):return [json.loads(s) for s in (self.root/'data/logs'/f"task-{t['id']}.jsonl").read_text().splitlines()]
     def test_two_inflight_reversed_completion_maps_original_indices(self):
-        barrier=threading.Barrier(2);order=[]
+        barrier=threading.Barrier(2);third=threading.Event();order=[]
         def respond(ids):
             if ids[0]<20:barrier.wait(1)
-            if ids[0]==0:time.sleep(.04)
-            order.append(ids[0]);return Response(ids)
+            if ids[0]==0:self.assertTrue(third.wait(2),'free slot did not start the third batch')
+            order.append(ids[0])
+            if ids[0]==20:third.set()
+            return Response(ids)
         self.behavior=respond;t=self.finish()
-        self.assertEqual(t['status'],'complete',t);self.assertEqual(self.peak,2);self.assertEqual(order,[10,0,20])
+        self.assertEqual(t['status'],'complete',t);self.assertEqual(self.peak,2);self.assertEqual(order,[10,20,0])
         part=self.app.store.get('partial',t['id']);self.assertEqual(part['values'],list(range(1,31)))
         self.assertEqual(t['usage']['requests'],3);self.assertEqual(t['usage']['reported_tokens'],120);self.assertEqual(t['usage']['reserved_tokens'],120)
         self.assertEqual(t['thinking_evidence'],'reported_zero')
@@ -89,6 +91,28 @@ class ParallelAuditTests(unittest.TestCase):
         self.behavior=lambda ids:Response(ids,'length');t=self.finish()
         self.assertEqual(t['status'],'response_truncated',t);self.assertIsNone(t['report']);self.assertEqual(t['done'],0)
         self.assertTrue(self.app.public_task(t)['resumable']);self.assertTrue(any(e.get('truncated') for e in self.events(t)))
+    def test_ignored_thinking_control_tries_next_strategy_without_losing_usage(self):
+        def reply(ids):
+            r=Response(ids)
+            if len(self.calls)==1:r.payload['choices'][0]['message']['reasoning_content']='hidden reasoning'
+            return r
+        self.behavior=reply;t=self.finish(kind='check',preflight=True)
+        self.assertEqual(t['status'],'complete',t)
+        self.assertEqual(t['thinking_strategy'],'chat_minimal')
+        self.assertEqual(t['sample_usage']['requests'],1)
+        self.assertEqual(t['usage']['requests'],2)
+        self.assertNotIn('hidden reasoning',json.dumps(self.events(t)))
+    def test_auth_route_and_server_errors_are_not_parameter_fallbacks(self):
+        for status,outcome,count in [(401,'authentication_failed',1),(404,'endpoint_not_found',1),
+                                     (405,'endpoint_method_not_allowed',1),(429,'rate_limited',3),(503,'upstream_error',3)]:
+            def respond(ids):
+                r=Response(ids);r.status_code=status;return r
+            self.behavior=respond;t=self.finish(kind='check',preflight=True)
+            self.assertEqual(t['status'],outcome,t)
+            self.assertEqual(t['connection_result']['state'],'failed')
+            self.assertEqual(t['connection_result']['reason'],outcome)
+            self.assertEqual(t['usage']['requests'],count)
+            self.assertEqual(sum(e['event']=='strategy_attempt' for e in self.events(t)),1)
     def test_preflight_is_serial_and_uses_one_standard_group(self):
         t=self.finish(kind='check',preflight=True)
         self.assertEqual(t['status'],'complete',t);self.assertEqual(self.peak,1);self.assertEqual(len(self.calls),1);self.assertEqual(len(self.calls[0]),10)

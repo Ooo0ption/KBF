@@ -18,7 +18,7 @@ def _install_dirs():
     dirs=[]
     def add(value):
         if value:
-            path=Path(value).expanduser()
+            path=Path(os.path.expanduser(value))
             if path.is_dir() and str(path) not in dirs:dirs.append(str(path))
     for value in (os.environ.get('NVM_BIN'),os.environ.get('FNM_MULTISHELL_PATH'),
                   '/opt/homebrew/bin','/usr/local/bin',home/'.local/bin',home/'bin',
@@ -37,7 +37,7 @@ def _install_dirs():
                 if match:
                     value=match.group(1).strip('"\'').replace('${HOME}',str(home))
                     if value and '$' not in value and Path(value).expanduser().is_absolute():add(Path(value).expanduser()/'bin')
-    except (OSError,UnicodeError):pass
+    except (OSError,UnicodeError,RuntimeError):pass
     patterns=['.nvm/versions/node/*/bin','.local/share/fnm/node-versions/*/installation/bin',
               '.fnm/node-versions/*/installation/bin','Library/Application Support/fnm/node-versions/*/installation/bin',
               '.local/share/mise/installs/node/*/bin','.asdf/installs/nodejs/*/bin']
@@ -70,7 +70,7 @@ def _version(path, mtime, search_path):
         result=subprocess.run([path,'--version'],capture_output=True,text=True,timeout=5,env={**os.environ,'PATH':search_path})
         match=re.search(r'codex-cli (\d+)\.(\d+)\.(\d+)',result.stdout)
         return match.group(0) if result.returncode==0 and match else None
-    except (OSError,subprocess.SubprocessError): return None
+    except (OSError,UnicodeError,subprocess.SubprocessError): return None
 
 
 def installed_cli():
@@ -108,11 +108,54 @@ def toml(value):
     if isinstance(value,dict):return '{'+','.join(k+'='+toml(v) for k,v in value.items())+'}'
     return json.dumps(value)
 
-def execute_batch(home, model, text, system, usage, progress, *, mock_upstream=None, probe_count=10):
+def launch_options(relay, folder, system):
+    instructions = folder/'instructions.txt'
+    instructions.write_text(system+'\nAnswer the numbered questions directly. Do not use tools, files, or web search.')
+    return {
+        'model_provider': 'modelmonitor_account',
+        'model_providers.modelmonitor_account': {
+            'name': 'ModelMonitor account test', 'base_url': relay.base_url,
+            'wire_api': 'responses', 'requires_openai_auth': True,
+            'supports_websockets': False, 'request_max_retries': 0, 'stream_max_retries': 0,
+        },
+        'model_reasoning_effort': 'low', 'model_instructions_file': str(instructions),
+        'project_doc_max_bytes': 0, 'features.shell_tool': False, 'features.view_image': False,
+        'features.shell_snapshot': False, 'features.apps': False, 'features.plugins': False,
+        'features.multi_agent': False, 'web_search': 'disabled', 'approval_policy': 'never',
+        'cli_auth_credentials_store': 'file', 'history.persistence': 'none',
+        'analytics.enabled': False, 'feedback.enabled': False,
+        'log_dir': str(folder/'logs'), 'sqlite_home': str(folder/'sqlite'),
+    }
+
+
+def child_env(cli, home, mock_upstream=None):
+    env = {k:v for k,v in runtime_env(cli).items()
+           if not k.startswith(('OPENAI_', 'ANTHROPIC_', 'CODEX_', 'CLAUDE_', '_PYI_'))
+           and k not in ('NODE_OPTIONS', 'RUST_LOG', 'ELECTRON_RUN_AS_NODE')}
+    env['CODEX_HOME'] = str(home)
+    if getattr(__import__('sys'), 'frozen', False) and 'DYLD_LIBRARY_PATH_ORIG' in env:
+        env['DYLD_LIBRARY_PATH'] = env['DYLD_LIBRARY_PATH_ORIG']
+    if mock_upstream:
+        for key in ('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY'):
+            env[key] = env[key.lower()] = 'http://127.0.0.1:1'
+        env['NO_PROXY'] = env['no_proxy'] = '127.0.0.1,localhost'
+    return env
+
+
+def execute_batch(home, model, text, system, usage, progress, *, mock_upstream=None,
+                  probe_count=10, pool=None, configuration_id=None, batch=None):
     from task_control import TaskStop
     started=time.perf_counter();log=getattr(usage,'diagnostics',None)
     cli,version=installed_cli()
     if not cli:raise ValueError('codex_cli_outdated' if version else 'codex_cli_required')
+    if pool is not None:
+        result = pool.try_batch(cli, version, home, configuration_id, model, mock_upstream,
+                                system, text, usage, progress, probe_count, batch)
+        if result is not None:
+            return result
+        if usage.cancel.is_set():
+            raise TaskStop('cancelled')
+        if log:log.emit('native_worker_fallback',phase=usage.stage,batch=batch)
     stopped=[]
     request_stage=usage.stage
     admission=None
@@ -134,15 +177,11 @@ def execute_batch(home, model, text, system, usage, progress, *, mock_upstream=N
         tmp=scratch.name
         if True:
             folder=Path(tmp);work=folder/'work';work.mkdir()
-            instructions=folder/'instructions.txt';instructions.write_text(system+'\nAnswer the numbered questions directly. Do not use tools, files, or web search.')
-            overrides={'model_provider':'modelmonitor_account','model_providers.modelmonitor_account':{'name':'ModelMonitor account test','base_url':relay.base_url,'wire_api':'responses','requires_openai_auth':True,'supports_websockets':False,'request_max_retries':0,'stream_max_retries':0},'model_reasoning_effort':'low','model_instructions_file':str(instructions),'project_doc_max_bytes':0,'features.shell_tool':False,'features.view_image':False,'features.shell_snapshot':False,'features.apps':False,'features.plugins':False,'features.multi_agent':False,'web_search':'disabled','approval_policy':'never','cli_auth_credentials_store':'file','history.persistence':'none','analytics.enabled':False,'feedback.enabled':False,'log_dir':str(folder/'logs'),'sqlite_home':str(folder/'sqlite')}
+            overrides=launch_options(relay, folder, system)
             command=[cli,'exec','--ignore-user-config','--ignore-rules','--ephemeral','--skip-git-repo-check','--sandbox','read-only','--json','-C',str(work),'-m',model]
             for k,v in overrides.items():command+=['-c',k+'='+toml(v)]
             command+=['-']
-            env={k:v for k,v in runtime_env(cli).items() if not k.startswith(('OPENAI_','ANTHROPIC_','CODEX_','CLAUDE_','_PYI_')) and k not in ('NODE_OPTIONS','RUST_LOG','ELECTRON_RUN_AS_NODE')}
-            env['CODEX_HOME']=str(home)
-            if getattr(__import__('sys'),'frozen',False) and 'DYLD_LIBRARY_PATH_ORIG' in env:
-                env['DYLD_LIBRARY_PATH']=env['DYLD_LIBRARY_PATH_ORIG']
+            env=child_env(cli, home, mock_upstream)
             proc=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=env,cwd=work,start_new_session=os.name!='nt')
             deadline=time.monotonic()+(300 if probe_count>10 else 150);first=True
             while True:

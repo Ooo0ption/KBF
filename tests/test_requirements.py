@@ -351,20 +351,15 @@ class RequirementTests(unittest.TestCase):
         self.app.store.calibrate(rid,[10.]*20,environment('api'),'fixture')
         data=dict(reference=rid,kind='audit',base_url=mock.url,api_key='synthetic',model='test',protocol='openai-chat',
             consent=True,request_limit=10,token_limit=100000)
-        from connections import endpoint_url
-        kbf.THINKING_STRATEGY_CACHE.pop((endpoint_url(mock.url,'openai-chat'),'openai-chat','test'),None)
-        def discovery(protocol,model,base,key,temp,**kwargs):
-            kbf.requests.post(base,headers={},json={'messages':[{'role':'user','content':'(1) probe'}],'max_tokens':100})
-            return 'bare'
         try:
             data['confirmation']=self.app.estimate(data)['confirmation']
-            with patch.object(kbf,'discover_thinking_strategy',discovery):
-                task=self.app.start(data)
-                deadline=time.monotonic()+10
-                while time.monotonic()<deadline:
-                    task=self.app.store.get('task',task['id'])
-                    if task['status']!='running':break
-                    time.sleep(.02)
+            task=self.app.start(data)
+            deadline=time.monotonic()+10
+            while time.monotonic()<deadline:
+                task=self.app.store.get('task',task['id'])
+                if task['status']!='running':break
+                time.sleep(.02)
+            self.assertEqual([body['reasoning_effort'] for body in mock.bodies], ['none'] * 3)
             self.assertEqual(task['status'],'complete')
             self.assertEqual(task['usage']['requests'],3)
             self.assertEqual(task['usage']['stages']['strategy_probe']['requests'],1)
@@ -567,6 +562,6 @@ class ClientWorkflowTests(unittest.TestCase):
         self.app.dispatch('proxy_start',{'base_url':endpoint,'api_key':'synthetic','model':'qa-model','protocol':'openai-responses'})
         relay=self.app.relay
         req=urllib.request.Request(relay.base+'/v1/responses',data=json.dumps({'model':'qa-model','input':[{'content':'OK'}]}).encode(),headers={'Authorization':'Bearer '+relay.token,'Content-Type':'application/json'})
-        with patch('connections.requests.post',wraps=requests.post) as forwarded:
+        with patch('connections.requests.Session.post', autospec=True, side_effect=requests.Session.post) as forwarded:
             with urllib.request.urlopen(req,timeout=5) as response:self.assertEqual(response.status,200)
-            self.assertEqual(forwarded.call_args.args[0],endpoint)
+            self.assertEqual(forwarded.call_args.args[1],endpoint)

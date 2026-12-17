@@ -1,6 +1,6 @@
 {
   "name": "modelmonitor-desktop",
-  "version": "0.0.0",
+  "version": "0.0.5",
   "description": "Local KBF reference matching desktop application",
   "author": "ModelMonitor contributors",
   "private": true,

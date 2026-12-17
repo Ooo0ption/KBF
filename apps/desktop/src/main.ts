@@ -1,6 +1,7 @@
 import './style.css';
 import './appearance.css';
 import './local-connections.css';
+import './reference-sync.css';
 import { metricTone } from './result-metrics';
 import { copy } from './i18n';
 import { helpSections } from './help';
@@ -52,6 +53,8 @@ let report: Row | null = null;
 let manualRevision = 0;
 let copiedQuestions = false;
 let librarySearch = '';
+let folderEdit: string | null = null;
+let syncPoll: ReturnType<typeof setTimeout> | undefined;
 let quoteRevision = 0;
 let quoteTimer: ReturnType<typeof setTimeout>;
 let manualEdited = false;
@@ -70,9 +73,11 @@ let polling = false;
 const disclosureStates = new Map<string, boolean>();
 // Each task surface owns its connection, reference, confirmation and budget.
 // Rendering helpers are shared; mutable task state is not.
+const DEFAULT_TOKEN_LIMIT = 500000;
+const CODEX_ACCOUNT_TOKEN_LIMIT = 1000000;
 type Workspace = { form: Row; estimate: Row | null; touched: boolean; reference: string; route: string };
 const workspaces: Record<string, Workspace> = Object.fromEntries(['api','clients','maintenance'].map(page=>[page,{
-  form:{protocol:'openai-chat',kind:page==='maintenance'?'calibrate':'audit',request_limit:100,token_limit:100000},
+  form:{protocol:'openai-chat',kind:page==='maintenance'?'calibrate':'audit',request_limit:100,token_limit:DEFAULT_TOKEN_LIMIT},
   estimate:null,touched:false,reference:page==='clients'?'':localStorage.getItem('reference:'+page)||'',route:''
 }]));
 const taskWorkspace = () => workspaces[tab] || workspaces.api;
@@ -91,8 +96,11 @@ function canonicalModel(model:string){
   return ({'deepseek-flash':'deepseek-v4.1-flash','deepseek-v4-flash':'deepseek-v4.1-flash',
     'claude-sonnet-4-6':'claude-sonnet-4.6','claude-opus-4-6':'claude-opus-4.6'} as Record<string,string>)[name] || name;
 }
+function newestReference(a:Row,b:Row){
+  return (b.date||'').localeCompare(a.date||'') || (b.synced||'').localeCompare(a.synced||'');
+}
 function suggestedReference(model:string){
-  return state.references.filter((r:Row)=>r.baseline_available && canonicalModel(r.model)===canonicalModel(model)).sort((a:Row,b:Row)=>(b.date || '').localeCompare(a.date || ''))[0];
+  return state.references.filter((r:Row)=>r.baseline_available && canonicalModel(r.model)===canonicalModel(model)).sort(newestReference)[0];
 }
 function rememberReference(){
   if(tab==='manual')manualReference=selected;
@@ -146,6 +154,19 @@ async function action(fn: () => Promise<void>) {
   try { await fn(); } catch (error) {
     const raw = error instanceof Error ? error.message : '';
     const key = raw.match(/(?:Error:\s*)?([a-z]+(?:_[a-z]+)+)\s*$/)?.[1] || 'operation_failed';
+    if(['invalid_endpoint','protocol_path_mismatch','https_required'].includes(key)){
+      const id=tab==='local'?'local-add-url':'base-url';
+      const field=document.getElementById(id) as HTMLInputElement|null;
+      const hint=document.getElementById(id+'-hint');
+      if(field && hint && field.getClientRects().length && !field.disabled){
+        field.setAttribute('aria-invalid','true');
+        hint.textContent=t(key);hint.hidden=false;field.focus();
+        return;
+      }
+    }
+    if(tab==='local' && ['client_configuration_changed','local_connection_missing','local_credentials_missing','local_login_unavailable','invalid_configuration'].includes(key)){
+      try{await refresh();render();}catch{/* Show the original connection error. */}
+    }
     toast(t(key) === key ? t('operation_failed') : t(key), true);
   } finally { busy = false; root.setAttribute('aria-busy','false'); }
 }
@@ -155,6 +176,14 @@ async function refresh() {
   if(tab==='settings')settingsMeta=await api.settings();
   syncClientTask();
   if (!ref() && tab!=='clients' && tab!=='local') selected = state.references.find((r: Row) => r.model === 'openai/gpt-5.4')?.id || state.references[0]?.id || '';
+}
+function showStartedTask(task:Row, preparationId?:string){
+  // The start reply already contains the new task. Don't rescan local clients.
+  const previous=state.tasks.find((row:Row)=>row.id===preparationId);
+  if(previous)previous.consumed_by=task.id;
+  nextPoll=0;
+  state.tasks=[task,...state.tasks.filter((row:Row)=>row.id!==task.id)];
+  render();
 }
 async function loadReference() {
   rememberReference();
@@ -198,7 +227,7 @@ function modelOrder(a:Row,b:Row):number {
 }
 function latestReferences():Row[] {
   const rows=new Map<string,Row>();
-  for(const r of state.references){const previous=rows.get(r.model);if(!previous || (r.date || '')>(previous.date || ''))rows.set(r.model,r);}
+  for(const r of state.references){const previous=rows.get(r.model);if(!previous || newestReference(r,previous)<0)rows.set(r.model,r);}
   return [...rows.values()].sort(modelOrder);
 }
 function modelOptions(current:string) {
@@ -219,7 +248,7 @@ function referenceBar() {
   const r = ref();
   return `<section class="reference-bar"><div class="reference-fields"><div class="reference-emblem" aria-hidden="true">${escape(r?familyName(r)[0]:'○')}</div>
     <label>${t('model')}<select id="reference-model">${!r?option('',t('chooseReference'),''):''}${modelOptions(r?.model || '')}</select></label>
-    <label class="reference-version">${t('version')}<select id="reference-version" ${!r?'disabled':''}>${r?state.references.filter((x:Row)=>x.model===r.model).sort((a:Row,b:Row)=>(b.date||'').localeCompare(a.date||'')).map((x:Row)=>option(x.id,`${x.date.slice(0,10)} · ${x.version.slice(0,6)}`,selected)).join(''):option('',t('chooseReference'),'')}</select></label>
+    <label class="reference-version">${t('version')}<select id="reference-version" ${!r?'disabled':''}>${r?state.references.filter((x:Row)=>x.model===r.model).sort(newestReference).map((x:Row)=>option(x.id,`${x.date.slice(0,10)} · ${x.version.slice(0,6)}`,selected)).join(''):option('',t('chooseReference'),'')}</select></label>
     <button data-reference-refresh class="small" title="${t('refreshReferences')}" aria-label="${t('refreshReferences')}">↻</button><div class="reference-meta"><span>${t('count')}</span><strong>${r?.count ?? '—'} <small>${t('questions')}</small></strong></div></div></section>`;
 }
 
@@ -235,7 +264,7 @@ function replaceContent(target: HTMLElement, content: () => string) {
   rememberDisclosures(target);
   const active=document.activeElement as HTMLElement | null;
   const focused=active && target.contains(active) ? active : null;
-  const controls='button[data-cancel],button[data-report-view],button[data-use],button[data-ref-export],button[data-ref-calibrate],button[data-field-help],button[data-task-detail]';
+  const controls='button[data-cancel],button[data-report-view],button[data-use],button[data-ref-export],button[data-ref-calibrate],button[data-field-help],button[data-task-detail],button[data-log-export]';
   const controlKey=(el:HTMLElement)=>JSON.stringify(el.dataset);
   const existingControls=new Map(Array.from(target.querySelectorAll<HTMLButtonElement>(controls)).map(el=>[controlKey(el),el]));
   const existing=new Map(Array.from(target.querySelectorAll<HTMLDetailsElement>('details[data-disclosure]'))
@@ -261,7 +290,12 @@ function replaceContent(target: HTMLElement, content: () => string) {
   target.replaceChildren(...Array.from(next.childNodes));
   if(focused?.isConnected)focused.focus({preventScroll:true});
 }
-function updateTasks() { const target=document.getElementById('tasks');if(target)replaceContent(target,tasksContent); }
+function updateTasks() {
+  const target=document.getElementById('tasks');
+  if(target)replaceContent(target,tasksContent);
+  const dialog=document.getElementById('task-info-dialog') as HTMLDialogElement|null;
+  if(dialog?.open && dialog.dataset.liveTask)openTaskDetails(dialog.dataset.liveTask);
+}
 let activeHelpButton: HTMLButtonElement | null = null;
 function closeFieldHelp(restoreFocus = false) {
   const panel=document.getElementById('field-help-panel');
@@ -343,7 +377,7 @@ function helpButton(key:string,owner=''){
 }
 function pageGuideDialog(){return `<dialog id="page-guide-dialog" class="compact-dialog" aria-labelledby="page-guide-title"><div class="compact-dialog-heading"><h2 id="page-guide-title">${t('pageGuide')} · ${t(tab==='local'?'localConnections':tab)}</h2><button id="page-guide-close" class="compact-close" aria-label="${t('close')}">×</button></div><ol class="page-guide-steps">${(pageGuides[lang][tab] || []).map(step=>`<li>${escape(step)}</li>`).join('')}</ol></dialog>`;}
 function priceNote(p:Row|null|undefined){return `<p class="price-source-note">${t('openrouterEstimate')}${p?.price_model?` · ${escape(p.price_model)}${p.price_basis==='reference-model'?` (${t('referencePriceFallback')})`:''}`:''}</p>`;}
-function timingContent(task:Row){const v=task.timing,d=task.failure_detail;return `${task.alignment_hint_count?`<p class="inline-note">${t('alignmentHintNote')} (${task.alignment_hint_count})</p>`:''}${d?`<p class="warning">${t('formatFailure')}: ${t(d.reason)}<br>${t('batchNumber')} ${d.batch} · ${d.batch_size} ${t('count')} · ${t('attemptNumber')} ${d.attempt}</p>`:''}<section class="timing-summary"><h3>${t('timingTitle')}</h3>${v?`<div class="timing-grid">${[['elapsed_ms','timingTotal'],['network_ms','timingNetwork'],['retry_wait_ms','timingRetry'],['other_ms','timingOther']].map(([key,label])=>`<div><span>${t(label)}</span><strong>${(v[key]/1000).toFixed(1)} s</strong></div>`).join('')}</div><p class="inline-note">${t('timingNote')}</p><button class="small" data-log-export="${escape(task.id)}">${t('exportLogs')}</button>`:`<p>${t('logsUnavailable')}</p>`}</section>`;}
+function timingContent(task:Row){const v=task.timing,d=task.failure_detail;return `${task.alignment_hint_count?`<p class="inline-note">${t('alignmentHintNote')} (${task.alignment_hint_count})</p>`:''}${d?`<p class="warning">${t('formatFailure')}: ${t(d.reason)}<br>${t('batchNumber')} ${d.batch} · ${d.batch_size} ${t('count')} · ${t('attemptNumber')} ${d.attempt}</p>`:''}<section class="timing-summary"><h3>${t('timingTitle')}</h3>${v?`<div class="timing-grid">${[['elapsed_ms','timingTotal'],[v.network_active_ms==null?'network_ms':'network_active_ms','timingNetwork'],[v.retry_only_ms==null?'retry_wait_ms':'retry_only_ms','timingRetry'],['other_ms','timingOther']].map(([key,label])=>`<div><span>${t(label)}</span><strong>${(v[key]/1000).toFixed(1)} s</strong></div>`).join('')}</div><p class="inline-note">${t(v.network_active_ms==null?'timingNote':'timingActiveNote')}</p><button class="small" data-log-export="${escape(task.id)}">${t('exportLogs')}</button>`:`<p>${t('logsUnavailable')}</p>`}</section>`;}
 function helpView() {
   return `<section class="panel"><h2>${t('helpStart')}</h2><div class="actions">${['manual','api','clients'].map(x=>`<button data-help-go="${x}" class="outline">${t(x)}</button>`).join('')}</div></section><div class="help-sections">${helpSections[lang].map(section=>`<details class="panel help-card" ${disclosure('help:'+section.id)}><summary>${escape(section.title)}</summary>${section.paragraphs.map(text=>`<p>${escape(text)}</p>`).join('')}${section.steps.length?`<ol>${section.steps.map(text=>`<li>${escape(text)}</li>`).join('')}</ol>`:''}</details>`).join('')}</div>`;
 }
@@ -403,24 +437,51 @@ function taskControlsView() {
 }
 function taskSection(){return `<section class="status-panel ${['local','api'].includes(tab)?'compact-status':''}">${['local','api'].includes(tab)?'':`<h2>${t('tasks')}</h2>`}<div id="tasks">${tasksContent()}</div></section>`;}
 function preparationTask(){return state.tasks.find((task:Row)=>task.id===workspaces.api.form.preparation_id);}
+function thinkingSummary(task?:Row){
+  if(!task?.thinking_strategy)return t(task?.status==='running'?'verifying':'notVerified');
+  const requested=task.requested_effort?t('effort_'+task.requested_effort):'';
+  const evidence=t('thinkingEvidence_'+(task.thinking_evidence||'unknown'));
+  return [requested,evidence].filter(Boolean).join(' · ');
+}
 function verificationContent(){
   const task=preparationTask();
   return `<div class="verification-status"><span>${t('connectivity')}</span><strong>${task?t(task.connection_result?.state==='usable'?'verified':task.status==='running'?'verifying':'verificationFailed'):t('notVerified')}</strong></div>
-    <div class="verification-status"><span>Thinking ${t('suppression')}</span><strong>${task?.thinking_strategy?escape(t('thinkingEvidence_'+(task.thinking_evidence || 'unknown'))):t(task?.status==='running'?'verifying':'notVerified')}</strong></div>
-    ${task && task.status!=='running' && task.status!=='complete'?`<p class="warning">${t(task.status)}</p>`:''}
+    <div class="verification-status"><span>Thinking</span><strong>${escape(thinkingSummary(task))}</strong></div>
+    ${task && task.status!=='running' && task.status!=='complete'?`<p class="warning">${t(thinkingPause(task)?'thinking_limit':task.status)}</p>`:''}
     <button id="prepare-api" class="primary wide" ${task?.status==='running'?'disabled':''}>${t(task?'verifyAgain':'verifyConnection')}</button>`;
 }
+// Round the displayed ceiling upward so formatting never understates the cap.
+function quoteMoney(n:unknown){
+  if(typeof n!=='number'||!Number.isFinite(n))return t('priceUnknown');
+  const places=n>0&&n<0.0001?8:6;
+  const rounded=Number(n.toFixed(places));
+  const value=rounded<n?rounded+10**(-places):rounded;
+  return '$'+value.toFixed(places).replace(/(\.\d{4}\d*?)0+$/,'$1');
+}
+function auditCeiling(e:Row|null){
+  if(e?.projected_audit_cost!=null)return quoteMoney(e.projected_audit_cost);
+  return e?.projected_audit_tokens!=null?fmtNumber(e.projected_audit_tokens)+' tokens':t('priceUnknown');
+}
+function auditBalance(usage:Row|null){
+  const p=usage?.audit_budget;
+  if(!p)return '';
+  const remaining=p.priced?quoteMoney(Math.max(0,p.limit_cost-p.used_cost)/1e12):fmtNumber(Math.max(0,p.limit_tokens-p.used_tokens))+' tokens';
+  return '<br>'+t('auditBalance')+' · '+remaining;
+}
+function auditNote(e:Row|null){
+  return e?.projected_audit_tokens!=null&&e.projected_audit_cost==null?t('tokenOnlyLimit'):t('sampleEstimateNote');
+}
 function apiCostContent(){
-  const e=workspaces.api.estimate,prep=preparationTask(),money=(n:unknown)=>typeof n==='number'?`$${n.toFixed(4)}`:t('priceUnknown');
+  const e=workspaces.api.estimate,prep=preparationTask(),money=quoteMoney;
   const u=prep?.usage;
   const spent=u?.estimated_cost ?? null;
   const ready=prep?.status==='complete' && !prep.consumed_by && e?.budget_sufficient && e.baseline_available;
-  return `<div class="audit-cost"><span>${t('remainingAuditCost')}</span><strong class="${e?.projected_audit_cost==null?'cost-unknown':''}">${money(e?.projected_audit_cost)}</strong>${priceNote(e)}<small>${t(e?'sampleEstimateNote':'verifyFirst')}</small></div>
+  return `<div class="audit-cost"><span>${t('remainingAuditCost')}</span><strong class="${e?.projected_audit_cost==null?'cost-unknown':''}">${auditCeiling(e)}</strong>${priceNote(e)}<small>${e?auditNote(e):t('verifyFirst')}</small></div>
     <div class="audit-totals"><span>${t('preflightSpent')}</span><strong>${money(e?.preparation_cost ?? spent)}</strong><span>${t('totalEstimate')}</span><strong>${money(e?.preparation_cost!=null&&e?.projected_audit_cost!=null?e.preparation_cost+e.projected_audit_cost:null)}</strong></div>
-    ${e&&!e.budget_sufficient?`<p class="warning">${t('budget_exhausted')}</p>`:''}${e&&!e.baseline_available?`<p class="warning">${t('needs_calibration')}</p>`:''}
+    ${e&&!e.budget_sufficient?`<p class="warning">${t(e.pause_reason||'budget_exhausted')}</p>`:''}${e&&!e.baseline_available?`<p class="warning">${t('needs_calibration')}</p>`:''}
     <div class="audit-execution"><button id="start-task" class="primary wide" ${ready?'':'disabled'}>${t('executeAudit')}</button></div>`;
 }
-function apiSettingsDialog(data:Row){return `<dialog id="api-settings-dialog" class="compact-dialog" aria-labelledby="api-settings-title"><div class="compact-dialog-heading"><h2 id="api-settings-title">${t('apiCostSettings')}</h2><button id="api-settings-close" class="compact-close" aria-label="${t('close')}">×</button></div><p>${t('sampleEstimateNote')}</p><p>${t('preflightCap')}</p><div class="grid">${input('request-limit','requestLimit','number',data.request_limit,'min="1" max="10000"')}${input('token-limit','tokenLimit','number',data.token_limit,'min="1" max="10000000"')}</div>${priceNote(workspaces.api.estimate)}<p>${t('estimateOnly')}</p>${workspaces.api.estimate?`<p>${t('inputPrice')}: ${workspaces.api.estimate.summary.input_price ?? '—'}<br>${t('outputPrice')}: ${workspaces.api.estimate.summary.output_price ?? '—'}<br>${t('priceDate')}: ${fmtDate(workspaces.api.estimate.price_date)}</p>`:''}<div id="api-budget-details">${apiBudgetDetails()}</div></dialog>`;}
+function apiSettingsDialog(data:Row){return `<dialog id="api-settings-dialog" class="compact-dialog" aria-labelledby="api-settings-title"><div class="compact-dialog-heading"><h2 id="api-settings-title">${t('apiCostSettings')}</h2><button id="api-settings-close" class="compact-close" aria-label="${t('close')}">×</button></div><p>${t('sampleEstimateNote')}</p><p>${t('preflightCap')}</p><p>${t('preflightOutput')}</p><div class="grid">${input('request-limit','requestLimit','number',data.request_limit,'min="1" max="10000"')}${input('token-limit','tokenLimit','number',data.token_limit,'min="1" max="10000000"')}</div>${priceNote(workspaces.api.estimate)}<p>${t('estimateOnly')}</p>${workspaces.api.estimate?`<p>${t('inputPrice')}: ${workspaces.api.estimate.summary.input_price ?? '—'}<br>${t('outputPrice')}: ${workspaces.api.estimate.summary.output_price ?? '—'}<br>${t('priceDate')}: ${fmtDate(workspaces.api.estimate.price_date)}</p>`:''}<div id="api-budget-details">${apiBudgetDetails()}</div></dialog>`;}
 function apiBudgetDetails(){const e=workspaces.api.estimate;return e?`<p>${t('calls')}: ${e.minimum_requests ?? '—'} · ${t('projectedTokens')}: ${e.projected_audit_tokens==null?'—':fmtNumber(e.projected_audit_tokens)}</p><p>${t('remainingBudget')}: ${e.remaining_requests} / ${fmtNumber(e.remaining_tokens)} tokens</p>`:'';}
 function apiView() {
   const data=taskWorkspace().form;
@@ -450,8 +511,7 @@ function bindApiStart(){
   on('start-task',async()=>{
     const data=captureApi(),e=taskWorkspace().estimate;
     if(!e || !e.budget_sufficient)throw new Error('consent_required');
-    if(!confirm(`${t('confirmAudit')}\n${t('remainingAuditCost')}: ${e.projected_audit_cost==null?t('priceUnknown'):'USD '+e.projected_audit_cost.toFixed(4)}\n${t('remainingBudget')}: ${e.remaining_requests} / ${e.remaining_tokens} tokens\n${t('sampleEstimateNote')}`))return;
-    await api.call('start',{...data,consent:true,confirmation:e.confirmation});taskWorkspace().estimate=null;await refresh();render();
+    const task=await api.call('start',{...data,consent:true,confirmation:e.confirmation});taskWorkspace().estimate=null;showStartedTask(task,data.preparation_id);
   });
 }
 function maintenanceView(){
@@ -469,12 +529,12 @@ function estimateContent() {
   const estimate=taskWorkspace().estimate;
   if (!estimate) return '';
   const s=estimate.summary || {};
-  return `<div class="budget"><div><span>${t('calls')}</span><strong>${estimate.minimum_requests ?? '—'}</strong></div><div><span>${t('ceiling')}</span><strong>${estimate.estimated_ceiling_usd === null ? t('priceUnknown') : '$' + estimate.estimated_ceiling_usd.toFixed(4)}</strong></div></div><p class="mono inline-note">${escape(s.base_url || '—')}<br>${t('requestedModel')}: ${escape(s.model || '—')} · ${escape(s.protocol || '—')} · ${t(s.kind==='check'?'connection_check':s.kind || 'audit')}<br>${s.kind==='audit'||s.kind==='calibrate'?`${t('comparisonReference')}: ${escape(s.reference_model || state.references.find((r:Row)=>r.id===s.reference)?.model || '—')} · ${escape(s.reference?.slice(0,12) || '—')}`:''}<br>${t('requestLimit')}: ${s.request_limit ?? 100} · ${t('tokenLimit')}: ${s.token_limit ?? 100000}${s.contrast?`<br>${t('contrast')}: ${escape(s.contrast.base_url)}<br>${escape(s.contrast.model)} · ${escape(s.contrast.protocol)}`:''}</p>${taskSettingsContent(s)}${!estimate.baseline_available ? `<p class="warning">${t('needs_calibration')}</p>`:''}${priceNote(estimate)}<p class="muted inline-note">${t('estimateOnly')}</p>`;
+  return `<div class="budget"><div><span>${t('calls')}</span><strong>${estimate.minimum_requests ?? '—'}</strong></div><div><span>${t('ceiling')}</span><strong>${estimate.estimated_ceiling_usd === null ? t('priceUnknown') : '$' + estimate.estimated_ceiling_usd.toFixed(4)}</strong></div></div><p class="mono inline-note">${escape(s.base_url || '—')}<br>${t('requestedModel')}: ${escape(s.model || '—')} · ${escape(s.protocol || '—')} · ${t(s.kind==='check'?'connection_check':s.kind || 'audit')}<br>${s.kind==='audit'||s.kind==='calibrate'?`${t('comparisonReference')}: ${escape(s.reference_model || state.references.find((r:Row)=>r.id===s.reference)?.model || '—')} · ${escape(s.reference?.slice(0,12) || '—')}`:''}<br>${t('requestLimit')}: ${s.request_limit ?? 100} · ${t('tokenLimit')}: ${s.token_limit ?? DEFAULT_TOKEN_LIMIT}${s.contrast?`<br>${t('contrast')}: ${escape(s.contrast.base_url)}<br>${escape(s.contrast.model)} · ${escape(s.contrast.protocol)}`:''}</p>${taskSettingsContent(s)}${!estimate.baseline_available ? `<p class="warning">${t('needs_calibration')}</p>`:''}${priceNote(estimate)}<p class="muted inline-note">${t('estimateOnly')}</p>`;
 }
 function usageContent(usage: Row | null, key = '') {
   if (!usage) return '';
   const stages=Object.entries(usage.stages || {}) as [string,Row][];
-  return `<p class="muted inline-note">${t('totalCalls')}: ${fmtNumber(usage.requests)} · ${t('reported')}: ${fmtNumber(usage.reported_tokens)} · ${t('reserved')}: ${fmtNumber(usage.reserved_tokens)}${usage.unknown_usage ? ' · '+t('usageUnknown') : ''}<br>${t('cost')}: ${usage.price_source!=='openrouter'||usage.estimated_cost == null ? t('priceUnknown') : 'USD '+usage.estimated_cost.toFixed(5)}<br>${t('openrouterEstimate')}${usage.price_model?` · ${escape(usage.price_model)}${usage.price_basis==='reference-model'?` (${t('referencePriceFallback')})`:''}`:''}<br>${t('estimateOnly')}</p>`+
+  return `<p class="muted inline-note">${t('totalCalls')}: ${fmtNumber(usage.requests)} · ${t('reported')}: ${fmtNumber(usage.reported_tokens)} · ${t('reserved')}: ${fmtNumber(usage.reserved_tokens)}${usage.unknown_usage ? ' · '+t('usageUnknown') : ''}<br>${t('cost')}: ${usage.price_source!=='openrouter'||usage.estimated_cost == null ? t('priceUnknown') : 'USD '+usage.estimated_cost.toFixed(5)}${auditBalance(usage)}<br>${t('openrouterEstimate')}${usage.price_model?` · ${escape(usage.price_model)}${usage.price_basis==='reference-model'?` (${t('referencePriceFallback')})`:''}`:''}<br>${t('estimateOnly')}</p>`+
     (stages.length ? `<details class="usage-stages" ${disclosure(key || 'usage')}><summary>${t('stageUsage')}</summary><table><thead><tr><th>${t('stage')}</th><th>${t('totalCalls')}</th><th>${t('reported')}</th></tr></thead><tbody>${stages.map(([name,s])=>`<tr><td>${escape(t(name==='calibration'?'stageCalibration':name))}</td><td>${s.requests}</td><td>${s.reported_tokens}</td></tr>`).join('')}</tbody></table></details>`:'');
 }
 function connectionOutcome(item:Row){
@@ -485,7 +545,7 @@ function connectionOutcome(item:Row){
   if(result?.state==='not_checked')return t('connectionNotChecked');
   // Historical checks already required a valid reply. Never turn mere completion into a match.
   const r=item.report?state.reports.find((r:Row)=>r.id===item.report):item;
-  if(['connection_failed','authentication_failed','protocol_incompatible','upstream_error','rate_limited'].includes(item.status))return `${t(r?.valid>0?'connectionLaterFailed':'connectionNotUsable')} · ${t(item.status)}`;
+  if(['connection_failed','authentication_failed','protocol_incompatible','endpoint_not_found','endpoint_method_not_allowed','upstream_error','rate_limited'].includes(item.status))return `${t(r?.valid>0?'connectionLaterFailed':'connectionNotUsable')} · ${t(item.status)}`;
   if(item.kind==='check' && item.status==='complete' || r?.valid>0 && ['api','proxy'].includes(r.entry))return t('connectionUsable');
   return t('connectionNotRecorded');
 }
@@ -503,6 +563,9 @@ function localTaskMethod(task:Row){
   const s=task.confirmed_settings || {};
   return task.execution_profile==='codex-account-low-v1'||s.transport==='codex-account'?t('localNativeMethod'):task.connection?.via_proxy?t('localRelayMethod'):s.protocol||task.connection?.protocol?t('localApiMethod'):t('localUnknownMethod');
 }
+function thinkingPause(task:Row){
+  return task.status==='thinking_limit'||(task.status==='response_truncated'&&task.thinking_evidence==='detected');
+}
 function localTaskTitle(task:Row){return escape(task.connection?.declared_model || task.confirmed_settings?.model || t(task.preflight?'preflightLabel':task.kind));}
 function compactLocalTasks(){
   const all:Row[]=state.tasks.filter((x:Row)=>(x.origin || x.confirmed_settings?.task_origin || (x.connection?.via_proxy?'clients':'api'))===tab);
@@ -511,18 +574,19 @@ function compactLocalTasks(){
   if(!tasks.length)return `<div class="empty">${t('noTasks')}</div>`;
   const running=tasks.filter(x=>x.status==='running'),current=running.length?running:[tasks[0]],past=tasks.filter(x=>!current.includes(x));
   const actions=(x:Row)=>`${x.resumable?`<button class="small primary" data-task-resume="${escape(x.id)}">${t('resumeDetection')}</button>`:''}<button class="small" data-task-detail="${escape(x.id)}">${t('details')}</button>${x.status==='running'?`<button class="small" data-cancel="${escape(x.id)}">${t('stop')}</button>`:x.report?`<button class="small" data-report-view="${escape(x.report)}">${t('localViewResult')}</button>`:''}`;
-  return `<div class="section-header"><h2>${t(running.length?'localActiveTasks':'localLatestTask')}</h2><button class="small" data-task-refresh="true">↻ ${t('refreshTask')}</button></div>${current.map(x=>`<article class="compact-task"><div class="compact-task-title"><b title="${localTaskTitle(x)}">${localTaskTitle(x)}</b><span>${localTaskMethod(x)}</span><time>${fmtDate(x.created)}</time></div><div class="compact-task-progress"><div><span class="${x.status==='complete'?'local-ready':''}" title="${escape(t(x.status))}">${escape(t(x.status==='running' && x.phase==='retry_wait'?'retry_wait':x.status))}</span><span>${x.done || 0} / ${x.total || '—'} ${t('localBatchUnit')}</span></div><progress aria-label="${t('tasks')}" value="${x.done || 0}" max="${x.total || 1}"></progress></div><div class="compact-task-usage" title="${escape(t(x.usage?.unknown_usage?'usageUnknown':'reported'))}"><span>${x.usage?fmtNumber(x.usage.requests):'—'} ${t('localRequestUnit')}</span><span>·</span><span>${x.usage?fmtNumber(x.usage.reported_tokens):'—'} tokens${x.usage?.unknown_usage?' *':''}</span></div><div class="compact-task-actions">${actions(x)}</div></article>`).join('')}${past.length?`<details class="compact-task-history" ${disclosure(tab+':task-history')}><summary>${t('localPastTasks')} · ${past.length}</summary><div class="compact-history-scroll">${past.map(x=>`<div class="compact-history-row"><b title="${localTaskTitle(x)}">${localTaskTitle(x)}</b><span>${localTaskMethod(x)}</span><time>${fmtDate(x.created)}</time><span title="${escape(t(x.status))}">${escape(t(x.status))}</span><button class="small" data-task-detail="${escape(x.id)}">${t('details')}</button></div>`).join('')}</div></details>`:''}`;
+  return `<div class="section-header"><h2>${t(running.length?'localActiveTasks':'localLatestTask')}</h2><button class="small" data-task-refresh="true">↻ ${t('refreshTask')}</button></div>${current.map(x=>`<article class="compact-task"><div class="compact-task-title"><b title="${localTaskTitle(x)}">${localTaskTitle(x)}</b><span>${localTaskMethod(x)}</span><time>${fmtDate(x.created)}</time></div><div class="compact-task-progress"><div><span class="${x.status==='complete'?'local-ready':''}" title="${escape(t(x.status))}">${escape(t(thinkingPause(x)?'thinking_limit':x.status==='running' && x.phase==='retry_wait'?'retry_wait':x.status))}</span><span>${x.done || 0} / ${x.total || '—'} ${t('localBatchUnit')}</span></div><progress aria-label="${t('tasks')}" value="${x.done || 0}" max="${x.total || 1}"></progress></div><div class="compact-task-usage" title="${escape(t(x.usage?.unknown_usage?'usageUnknown':'reported'))}"><span>${x.usage?fmtNumber(x.usage.requests):'—'} ${t('localRequestUnit')}</span><span>·</span><span>${x.usage?fmtNumber(x.usage.reported_tokens):'—'} tokens${x.usage?.unknown_usage?' *':''}</span></div><div class="compact-task-actions">${actions(x)}</div></article>`).join('')}${past.length?`<details class="compact-task-history" ${disclosure(tab+':task-history')}><summary>${t('localPastTasks')} · ${past.length}</summary><div class="compact-history-scroll">${past.map(x=>`<div class="compact-history-row"><b title="${localTaskTitle(x)}">${localTaskTitle(x)}</b><span>${localTaskMethod(x)}</span><time>${fmtDate(x.created)}</time><span title="${escape(t(x.status))}">${escape(t(x.status))}</span><button class="small" data-task-detail="${escape(x.id)}">${t('details')}</button></div>`).join('')}</div></details>`:''}`;
 }
 async function resumeDetection(id:string){
   const task=state.tasks.find((x:Row)=>x.id===id);if(!task?.resumable)return;
   // Current credentials are supplied through the existing connection path only.
   // The engine rejects changes to the original endpoint, model or reference.
   const settings=task.confirmed_settings || {};
-  const form=settings.local_id?(localForms[settings.local_id] || {}):captureApi();
+  const form=settings.local_id?(localForms[settings.local_id] || {request_limit:100,token_limit:settings.transport==='codex-account'?CODEX_ACCOUNT_TOKEN_LIMIT:DEFAULT_TOKEN_LIMIT}):captureApi();
   const data:Row=settings.local_id?{...settings}: {...form,...settings};
-  for(const key of ['request_limit','token_limit'])data[key]=Math.max(settings[key] || 0,form[key] || 0);
+  // A continuation may never acquire a larger limit from the current form.
   Object.assign(data,{kind:'audit',preflight:false,preparation_id:'',resume_from:id,consent:true,task_origin:task.origin,reference:task.reference});
   const estimate=await api.call('estimate',data);
+  if(!estimate.budget_sufficient)throw new Error(estimate.pause_reason || 'budget_exhausted');
   const next=await api.call('start',{...data,confirmation:estimate.confirmation});
   if(settings.local_id){
     localSelected=settings.local_id;
@@ -535,8 +599,9 @@ function openTaskDetails(id:string){
   const task=state.tasks.find((x:Row)=>x.id===id);if(!task)return;
   const dialog=document.getElementById('task-info-dialog') as HTMLDialogElement;
   const linked=state.tasks.filter((x:Row)=>x.consumed_by===task.id);
-  document.getElementById('task-info-body')!.innerHTML=`<div class="local-state-line"><span>${t('localMethod')}</span><b>${localTaskMethod(task)}</b></div><p>${localTaskTitle(task)}<br>${fmtDate(task.created)} · ${escape(t(task.status))}</p>${connectionOutcomeContent(task)}<p>${task.done || 0} / ${task.total || '—'} · ${escape(t(task.phase || task.kind))}</p>${usageContent(task.usage,'local:task-detail:usage')}${timingContent(task)}${!task.preflight && task.confirmed_settings?.batch_size===100?`<p class="inline-note">${t('batch100Note')}</p>`:''}${task.confirmed_settings?.batch_size===10 && task.confirmed_settings?.concurrency?`<p class="inline-note">${t('domainBatchNote')} · ${task.confirmed_settings.concurrency} ${t('concurrentBatches')}</p>`:''}${task.thinking_strategy?`<p class="inline-note">Thinking: ${escape(t('thinkingEvidence_'+(task.thinking_evidence || 'unknown')))} · ${escape(task.thinking_strategy)}</p>`:''}${task.resume_from?`<p class="inline-note">${t('resumedUsageNote')}</p>`:''}${task.resumable?`<button class="primary" data-task-resume="${escape(task.id)}">${t('resumeDetection')}</button>`:''}${linked.length?`<p>${t('localCombinedNote')}</p><details><summary>${t('localStageRecords')}</summary>${linked.map((x:Row)=>`<p>${fmtDate(x.created)} · ${t(x.status)}</p>${usageContent(x.usage,'local:linked:'+x.id)}`).join('')}</details>`:''}<details><summary>${t('taskSettings')}</summary>${taskSettingsContent(task.confirmed_settings || {},true)}</details>${task.report?`<div class="local-actions"><button data-report-view="${task.report}" class="primary">${t('localViewResult')}</button></div>`:''}`;
-  dialog.showModal();
+  dialog.dataset.liveTask=task.status==='running'?id:'';
+  replaceContent(document.getElementById('task-info-body')!,()=>`<div class="local-state-line"><span>${t('localMethod')}</span><b>${localTaskMethod(task)}</b></div><p>${localTaskTitle(task)}<br>${fmtDate(task.created)} · ${escape(t(task.status))}</p>${thinkingPause(task)?`<p class="warning">${t('thinkingLimitNote')}</p>`:''}${connectionOutcomeContent(task)}<p>${task.done || 0} / ${task.total || '—'} · ${escape(t(task.phase || task.kind))}</p>${usageContent(task.usage,'local:task-detail:usage')}${timingContent(task)}${!task.preflight && task.confirmed_settings?.batch_size===100?`<p class="inline-note">${t('batch100Note')}</p>`:''}${task.confirmed_settings?.batch_size===10 && task.confirmed_settings?.concurrency?`<p class="inline-note">${t('domainBatchNote')} · ${task.confirmed_settings.concurrency} ${t('concurrentBatches')}</p>`:''}${task.thinking_strategy?`<p class="inline-note">Thinking · ${escape(thinkingSummary(task))}</p>`:''}${task.resume_from?`<p class="inline-note">${t('resumedUsageNote')}</p>`:''}${task.resumable?`<button class="primary" data-task-resume="${escape(task.id)}">${t('resumeDetection')}</button>`:''}${linked.length?`<p>${t('localCombinedNote')}</p><details ${disclosure('task:'+id+':stages')}><summary>${t('localStageRecords')}</summary>${linked.map((x:Row)=>`<p>${fmtDate(x.created)} · ${t(x.status)}</p>${usageContent(x.usage,'local:linked:'+x.id)}`).join('')}</details>`:''}<details ${disclosure('task:'+id+':settings')}><summary>${t('taskSettings')}</summary>${taskSettingsContent(task.confirmed_settings || {},true)}</details>${task.report?`<div class="local-actions"><button data-report-view="${task.report}" class="primary">${t('localViewResult')}</button></div>`:''}`);
+  if(!dialog.open)dialog.showModal();
 }
 function clientSource(): Row {
   const client=state.clients.pending_client || takeoverClient;
@@ -561,19 +626,32 @@ const localRow = ():Row|undefined => localRows().find(c=>c.id===localSelected);
 function localForm():Row {
   const c=localRow();if(!c)return {};
   if(!localForms[c.id]){
-    let reference='';try{reference=localStorage.getItem('local-reference:'+c.id)||'';}catch{}
-    if(!state.references.some((r:Row)=>r.id===reference))reference=suggestedReference(c.model)?.id || '';
-    localForms[c.id]={reference,request_limit:100,token_limit:c.transport==='codex-account'?1000000:100000,input_price:null,output_price:null,configuration_id:c.configuration_id};
+    let reference='',savedModel:string|null=null;
+    try{
+      reference=localStorage.getItem('local-reference:'+c.id)||'';
+      savedModel=localStorage.getItem('local-reference-model:'+c.id);
+    }catch{}
+    if((savedModel!==null && savedModel!==c.model) || !state.references.some((r:Row)=>r.id===reference))
+      reference=suggestedReference(c.model || '')?.id || '';
+    localForms[c.id]={reference,request_limit:100,token_limit:c.transport==='codex-account'?CODEX_ACCOUNT_TOKEN_LIMIT:DEFAULT_TOKEN_LIMIT,input_price:null,output_price:null,configuration_id:c.configuration_id,model:c.model,transport:c.transport};
   }
   const f=localForms[c.id];
-  if(f.configuration_id!==c.configuration_id){Object.assign(f,{configuration_id:c.configuration_id,preparation_id:'',task_id:'',estimate:null,error:'',editing:false});}
+  if(f.configuration_id!==c.configuration_id || f.model!==c.model || f.transport!==c.transport){
+    if(f.model!==c.model)f.reference=suggestedReference(c.model || '')?.id || '';
+    if(f.transport!==c.transport)f.token_limit=c.transport==='codex-account'?CODEX_ACCOUNT_TOKEN_LIMIT:DEFAULT_TOKEN_LIMIT;
+    Object.assign(f,{configuration_id:c.configuration_id,model:c.model,transport:c.transport,preparation_id:'',task_id:'',estimate:null,error:'',editing:false});
+  }
   return f;
 }
 function localPayload(preflight=false):Row {const c=localRow()!,f=localForm();return {local_id:c.id,configuration_id:c.configuration_id,reference:f.reference,request_limit:f.request_limit,token_limit:f.token_limit,input_price:localIsPlan(c)?null:f.input_price,output_price:localIsPlan(c)?null:f.output_price,preparation_id:f.preparation_id||'',task_origin:'local',kind:preflight?'check':'audit',preflight,reference_confirmed:true};}
 function localTask():Row|undefined {const f=localForm();return state.tasks.find((x:Row)=>x.id===(f.task_id||f.preparation_id));}
 function localProvider(c:Row):string {if(c.transport==='codex-account')return 'OpenAI · '+t('localAccount');try{const host=new URL(c.base_url).hostname;return host==='ark.cn-beijing.volces.com'?t('localArk'):host;}catch{return c.auth_kind==='account'?t('localAccount'):t('unknown');}}
 const localClientName=(c:Row)=>({codex:'Codex',claude:'Claude Code',kimi:'Kimi CLI'} as Record<string,string>)[c.client] || c.client;
-function localSource(c:Row){return t(c.scope==='manual'?'localManualSource':c.scope==='user'?'localDefaultSource':'localSelectedConfig');}
+function localSource(c:Row){
+  if(c.scope==='manual')return t('localManualSource');
+  const file=String(c.path || '').replaceAll('\\','/').split('/').slice(-2).join('/');
+  return file?escape(file):t(c.scope==='user'?'localDefaultSource':'localSelectedConfig');
+}
 function localConfigLabel(c:Row){return t(c.scope==='manual'?'localManualSource':c.scope==='user'&&c.ready?'localCurrentConfig':'localPendingConfig');}
 function localCard(c:Row){return `<button data-local-select="${escape(c.id)}" class="local-row ${c.id===localSelected?'selected':''}" aria-pressed="${c.id===localSelected}"><div class="local-card-title"><strong>${escape(localClientName(c))} · ${escape(c.scope==='manual'?c.name:localProvider(c))}</strong><span class="local-config-badge">${localConfigLabel(c)}</span></div><small class="local-source" title="${escape(c.path)}">${t('localSourceLabel')}: ${localSource(c)}</small><div class="local-card-model"><span>${escape(c.model || t('unknown'))}</span><span class="local-status ${c.ready?'ready':''}">${t(c.ready?'localReady':'localAttention')}</span></div><small class="local-card-endpoint">${escape(c.base_url || t(c.reason))}</small></button>`;}
 function localView(){
@@ -591,7 +669,7 @@ function localInfoDialog(){return `<dialog id="local-info-dialog" class="compact
 function openLocalInfo(){
   const c=localRow();if(!c)return;const f=localForm(),native=c.transport==='codex-account',task=localTask(),e=f.estimate,locked=task?.status==='running';
   const body=document.getElementById('local-info-body')!;
-  body.innerHTML=`<h3>${t('localSetupReference')}</h3><p>${escape(state.references.find((r:Row)=>r.id===f.reference)?.model || t('chooseReference'))}<br>${t('localRefVersion')}: ${escape(f.reference || '—')}</p><p>${t('localReferenceHint')}</p><h3>${t('localFlowTitle')}</h3><p>${t('localFlowNote')}</p><p>${t(native?'codexAccountFlow':'localIsolated')}</p><h3>${t(native?'codexReasoningLabel':'suppression')}</h3><p>${native?t('codexReasoning'):escape(t('thinkingEvidence_'+(state.tasks.find((x:Row)=>x.id===f.preparation_id)?.thinking_evidence || 'unknown')))}</p><p>${t(native?'codexProfileNote':'continuousResultNote')}</p><h3>${t('localBilling')}</h3><p>${t('estimateOnly')}</p>${priceNote(e)}${e?`<p>${t('priceDate')}: ${fmtDate(e.price_date)}<br>${t('calls')}: ${e.minimum_requests ?? '—'}<br>${t('projectedTokens')}: ${e.projected_audit_tokens==null?'—':fmtNumber(e.projected_audit_tokens)}</p>`:''}${task?connectionOutcomeContent(task)+usageContent(task.usage,'local:info:usage'):''}<details class="local-budget" open><summary>${t('localBudget')}</summary><fieldset ${locked?'disabled':''}><div class="grid">${input('local-request-limit','requestLimit','number',f.request_limit,'min="1" max="10000"')}${input('local-token-limit','tokenLimit','number',f.token_limit,'min="1" max="10000000"')}</div></fieldset><p>${t('localBudgetNote')}</p></details><details><summary>${t('localConfigSource')}</summary><p class="mono">${escape(c.path)}</p><p>${t('localConfigNote')}</p>${c.model_source==='single_available_model'?`<p>${t('localSingleModelNote')}</p>`:''}<p>${t('localMemoryOnly')}</p></details>`;
+  body.innerHTML=`<h3>${t('localSetupReference')}</h3><p>${escape(state.references.find((r:Row)=>r.id===f.reference)?.model || t('chooseReference'))}<br>${t('localRefVersion')}: ${escape(f.reference || '—')}</p><p>${t('localReferenceHint')}</p><h3>${t('localFlowTitle')}</h3><p>${t('localFlowNote')}</p><p>${t(native?'codexAccountFlow':'localIsolated')}</p><h3>${t(native?'codexReasoningLabel':'thinking')}</h3><p>${native?t('codexReasoning'):escape(thinkingSummary(task))}</p>${native?'':'<p>'+t('effortPolicy')+'</p>'}<p>${t(native?'codexProfileNote':'continuousResultNote')}</p><h3>${t('localBilling')}</h3><p>${t('estimateOnly')}</p>${priceNote(e)}${e?`<p>${t('priceDate')}: ${fmtDate(e.price_date)}<br>${t('calls')}: ${e.minimum_requests ?? '—'}<br>${t('projectedTokens')}: ${e.projected_audit_tokens==null?'—':fmtNumber(e.projected_audit_tokens)}</p>`:''}${task?connectionOutcomeContent(task)+usageContent(task.usage,'local:info:usage'):''}<details class="local-budget" open><summary>${t('localBudget')}</summary><fieldset ${locked?'disabled':''}><div class="grid">${input('local-request-limit','requestLimit','number',f.request_limit,'min="1" max="10000"')}${input('local-token-limit','tokenLimit','number',f.token_limit,'min="1" max="10000000"')}</div></fieldset><p>${t('localBudgetNote')}</p><p>${t('sampleEstimateNote')}</p>${native?'':`<p>${t('preflightOutput')}</p>`}</details><details><summary>${t('localConfigSource')}</summary><p class="mono">${escape(c.path)}</p><p>${t('localConfigNote')}</p>${c.model_source==='single_available_model'?`<p>${t('localSingleModelNote')}</p>`:''}<p>${t('localMemoryOnly')}</p></details>`;
   for(const [id,key] of [['local-request-limit','request_limit'],['local-token-limit','token_limit'],['local-input-price','input_price'],['local-output-price','output_price']])document.getElementById(id)?.addEventListener('input',()=>{f[key]=value(id)===''?null:Number(value(id));f.estimate=null;f.error='';});
   (document.getElementById('local-info-dialog') as HTMLDialogElement).showModal();
 }
@@ -606,11 +684,11 @@ function localDetail(){
   html+=`<div class="local-selected-source"><span title="${escape(c.path)}">${t('localSourceLabel')}: ${localSource(c)}</span><span class="local-config-badge">${localConfigLabel(c)}</span></div>`;
   if(!c.ready)return html+localConfigurationFallback(c.reason);
   const result=task?.report && state.reports.find((r:Row)=>r.id===task.report);
-  if(result)return html+metricsContent(result)+`<div class="local-actions"><button data-report-view="${task.report}" class="primary">${t('localViewResult')}</button>${button('local-reset','localTestAgain','text-button')}</div>`;
-  html+=`<div class="local-basic-fields"><div><span>${t('localMethod')}</span><strong>${localMethodName(c)}</strong></div><div><span>${t('localBilling')}</span><strong>${t(native?'localAccountBilling':plan?'localArkBilling':'localApiBilling')}</strong></div></div><label class="local-reference-label">${t('localSetupReference')}<select id="local-reference" ${running?'disabled':''}>${option('',t('chooseReference'),f.reference)}${latestReferences().map((r:Row)=>option(r.id,r.model,f.reference)).join('')}</select></label><p class="local-request-model">${t('requestedModel')}: ${escape(c.model)}</p><div class="local-cost-line"><span>${t('localExpense')}</span><strong>${prepared?(e.projected_audit_cost==null?t('priceUnknown'):'USD '+e.projected_audit_cost.toFixed(4)):t('localEstimatePending')}</strong></div>${priceNote(e)}`;
+  if(result&&task.status==='complete')return html+metricsContent(result)+`<div class="local-actions"><button data-report-view="${task.report}" class="primary">${t('localViewResult')}</button>${button('local-reset','localTestAgain','text-button')}</div>`;
+  html+=`<div class="local-basic-fields"><div><span>${t('localMethod')}</span><strong>${localMethodName(c)}</strong></div><div><span>${t('localBilling')}</span><strong>${t(native?'localAccountBilling':plan?'localArkBilling':'localApiBilling')}</strong></div></div><label class="local-reference-label">${t('localSetupReference')}<select id="local-reference" ${running?'disabled':''}>${option('',t('chooseReference'),f.reference)}${latestReferences().map((r:Row)=>option(r.id,r.model,f.reference)).join('')}</select></label><p class="local-request-model">${t('requestedModel')}: ${escape(c.model)}${!native && task?.requested_effort?' · '+escape(t('effort_'+task.requested_effort)):''}</p><div class="local-cost-line"><span>${t('localExpense')}</span><strong>${prepared?auditCeiling(e):t('localEstimatePending')}</strong></div>${prepared&&e.projected_audit_cost==null?`<small>${auditNote(e)}</small>`:''}${prepared?`<div class="local-cost-line"><span>${t('preflightSpent')}</span><strong>${quoteMoney(e.preparation_cost)}</strong></div>`:''}${priceNote(e)}`;
   if(running)return html+`<div class="local-actions"><button class="primary" disabled>${t(task.preflight?'preflightLabel':'localRunPending')}</button></div>`;
-  html+=`${task && !['complete','running'].includes(task.status)?`<p class="warning">${t(task.status)}</p>`:''}${f.error?(['client_configuration_changed','local_connection_missing','invalid_configuration','local_credentials_missing'].includes(f.error)?localConfigurationFallback(f.error):`<p class="warning">${t(f.error)}</p>`):''}`;
-  if(prepared)return html+`${!e.budget_sufficient?`<p class="warning">${t('budget_exhausted')}</p>`:''}${!e.baseline_available?`<p class="warning">${t('needs_calibration')}</p>`:''}<div class="local-actions"><button id="local-start-audit" class="primary" ${e.budget_sufficient&&e.baseline_available?'':'disabled'}>${t('executeAudit')}</button>${button('local-reset','localBackSetup','text-button')}</div>`;
+  html+=`${task && !['complete','running'].includes(task.status)?`<p class="warning">${t(thinkingPause(task)?'thinking_limit':task.status)}</p>`:''}${f.error?(['client_configuration_changed','local_connection_missing','invalid_configuration','local_credentials_missing'].includes(f.error)?localConfigurationFallback(f.error):`<p class="warning">${t(f.error)}</p>`):''}`;
+  if(prepared)return html+`${!e.budget_sufficient?`<p class="warning">${t(e.pause_reason||'budget_exhausted')}</p>`:''}${!e.baseline_available?`<p class="warning">${t('needs_calibration')}</p>`:''}<div class="local-actions"><button id="local-start-audit" class="primary" ${e.budget_sufficient&&e.baseline_available?'':'disabled'}>${t('executeAudit')}</button>${button('local-reset','localBackSetup','text-button')}</div>`;
   return html+`<div class="local-actions"><button id="local-preflight" class="primary" ${!f.reference?'disabled':''}>${t('localStart')}</button></div>`;
 }
 async function quoteLocal(){
@@ -618,8 +696,8 @@ async function quoteLocal(){
   const id=localSelected,f=localForm(),prep=state.tasks.find((x:Row)=>x.id===f.preparation_id);
   if(prep?.status!=='complete'||prep.consumed_by||f.estimate||f.error||f.editing)return;
   localQuoteRunning=true;const snapshot=JSON.stringify(localPayload());
-  try{const e=await api.call('estimate',localPayload());if(id===localSelected&&snapshot===JSON.stringify(localPayload()))f.estimate=e;}
-  catch(error){f.error=(error instanceof Error?error.message:'').match(/([a-z]+(?:_[a-z]+)+)\s*$/)?.[1]||'operation_failed';}
+  try{const e=await api.call('estimate',localPayload());if(tab==='local'&&id===localSelected&&localRow()?.ready&&snapshot===JSON.stringify(localPayload()))f.estimate=e;}
+  catch(error){if(tab==='local'&&id===localSelected&&localRow()?.ready&&snapshot===JSON.stringify(localPayload()))f.error=(error instanceof Error?error.message:'').match(/([a-z]+(?:_[a-z]+)+)\s*$/)?.[1]||'operation_failed';}
   finally{localQuoteRunning=false;if(tab==='local')updateLocalDetail(true);}
 }
 function updateLocalDetail(force=false){if(tab!=='local')return;const signature=JSON.stringify([localSelected,localRow()?.configuration_id,localTask(),localForm().estimate,localForm().error]);if(force||signature!==localSignature){const target=document.getElementById('local-detail');if(target){replaceContent(target,localDetail);bindLocal();localSignature=signature;}}}
@@ -627,17 +705,18 @@ function bindLocal(){
   if(tab!=='local')return;
   const addDialog=document.getElementById('local-add-dialog') as HTMLDialogElement;
   for(const id of ['local-add','local-add-link']){const b=document.getElementById(id);if(b)b.onclick=()=>addDialog.showModal();}
-  document.getElementById('local-add-close')?.addEventListener('click',()=>addDialog.close());
-  document.getElementById('local-add-form')?.addEventListener('submit',event=>{event.preventDefault();void action(async()=>{const row=await api.call('local_add_manual',{name:value('local-add-name'),client:value('local-add-client'),base_url:value('local-add-url'),model:value('local-add-model'),api_key:value('local-add-key'),protocol:value('local-add-protocol')});localSelected=row.id;disclosureStates.set('local:other',true);await refresh();render();});});
+  const close=document.getElementById('local-add-close');if(close)close.onclick=()=>addDialog.close();
+  const form=document.getElementById('local-add-form');
+  if(form)form.onsubmit=event=>{event.preventDefault();void action(async()=>{const row=await api.call('local_add_manual',{name:value('local-add-name'),client:value('local-add-client'),base_url:value('local-add-url'),model:value('local-add-model'),api_key:value('local-add-key'),protocol:value('local-add-protocol')});localSelected=row.id;disclosureStates.set('local:other',true);await refresh();render();});};
   const help=document.getElementById('local-info');if(help)help.onclick=openLocalInfo;
   root.querySelectorAll<HTMLButtonElement>('[data-local-filter]').forEach(b=>b.onclick=()=>{localFilter=b.dataset.localFilter!;render();});
   root.querySelectorAll<HTMLButtonElement>('[data-local-select]').forEach(b=>b.onclick=()=>{localSelected=b.dataset.localSelect!;render();document.getElementById('local-detail')?.scrollIntoView({block:'nearest'});});
-  const reference=document.getElementById('local-reference');if(reference)reference.onchange=()=>{const f=localForm();f.reference=value('local-reference');f.preparation_id='';f.task_id='';f.estimate=null;f.error='';localStorage.setItem('local-reference:'+localSelected,f.reference);render();};
-  on('local-refresh',async()=>{await api.call('local_scan');await refresh();render();});
+  const reference=document.getElementById('local-reference');if(reference)reference.onchange=()=>{const f=localForm();f.reference=value('local-reference');f.preparation_id='';f.task_id='';f.estimate=null;f.error='';localStorage.setItem('local-reference:'+localSelected,f.reference);localStorage.setItem('local-reference-model:'+localSelected,f.model || '');render();};
+  on('local-refresh',async()=>{await refresh();render();});
   on('local-directory',async()=>{await api.chooseLocalDirectory();await refresh();render();});
   on('local-go-client',async()=>{if(localRow()?.scope==='user'&&!state.clients.recovery_pending&&!state.proxy.running){takeoverClient=localRow()!.client;clientForm=null;clientConnection='';}await navigate('clients');});
-  on('local-preflight',async()=>{const f=localForm();if(!f.reference)throw new Error('reference_required');const data=localPayload(true);const prep=state.tasks.find((x:Row)=>x.id===f.preparation_id);if(prep?.consumed_by)data.preparation_id='';const e=await api.call('estimate',data);const task=await api.call('start',{...data,consent:true,confirmation:e.confirmation});f.preparation_id=task.id;f.task_id='';f.estimate=null;f.error='';f.editing=false;await refresh();render();});
-  on('local-start-audit',async()=>{const f=localForm(),e=f.estimate;if(!e)throw new Error('consent_required');const task=await api.call('start',{...localPayload(),consent:true,confirmation:e.confirmation});f.task_id=task.id;f.estimate=null;await refresh();render();});
+  on('local-preflight',async()=>{const f=localForm();if(!f.reference)throw new Error('reference_required');const data=localPayload(true);const prep=state.tasks.find((x:Row)=>x.id===f.preparation_id);if(prep?.consumed_by)data.preparation_id='';const e=await api.call('estimate',data);const task=await api.call('start',{...data,consent:true,confirmation:e.confirmation});f.preparation_id=task.id;f.task_id='';f.estimate=null;f.error='';f.editing=false;showStartedTask(task,data.preparation_id);});
+  on('local-start-audit',async()=>{const f=localForm(),e=f.estimate;if(!e)throw new Error('consent_required');const task=await api.call('start',{...localPayload(),consent:true,confirmation:e.confirmation});f.task_id=task.id;f.estimate=null;showStartedTask(task,f.preparation_id);});
   on('local-reset',async()=>{const f=localForm();Object.assign(f,{task_id:'',estimate:null,error:'',editing:true});const prep=state.tasks.find((x:Row)=>x.id===f.preparation_id);if(prep?.consumed_by)f.preparation_id='';render();});
 }
 
@@ -666,9 +745,66 @@ async function prepareClientRelay() {
 }
 
 function observationRows(){return (state.proxy.observations || []).map((o:Row)=>`<tr><td>${t(o.kind)}</td><td>${escape(o.model)}</td><td>${escape(typeof o.status==='number'?o.status:t(o.status))}</td></tr>`).join('') || `<tr><td colspan="3">${t('clientTrafficPending')}</td></tr>`;}
+function syncMessage(sync:Row){
+  if(sync.status==='running')return sync.total ? `${t('syncWorking')} ${sync.done} / ${sync.total}` : t('syncChecking');
+  if(sync.status==='failed')return t(sync.error);
+  if(sync.status==='complete')return sync.added ? (lang==='en' && sync.added===1 ? 'Added 1 reference version' : t('syncUpdated').replace('{n}',fmtNumber(sync.added))) : t('syncCurrent');
+  return sync.checked ? `${t('syncLast')} · ${fmtDate(sync.checked)}` : '';
+}
+function scheduleSyncCheck(){
+  clearTimeout(syncPoll);
+  if(state.reference_sync?.status!=='running')return;
+  syncPoll=setTimeout(async()=>{
+    try{
+      const {references,reference_errors,...update}=await api.call('reference_sync_status',{include_catalog:true});
+      state.reference_sync=update;
+      if(update.status==='complete'){
+        state.references=references;
+        state.reference_errors=reference_errors;
+        folderEdit=null;
+      }
+    }catch{
+      state.reference_sync={...state.reference_sync,status:'failed',error:'operation_failed'};
+    }
+    if(tab==='references'){
+      if(state.reference_sync.status!=='running')render();
+      else {
+        const status=document.getElementById('github-progress');
+        if(status)status.textContent=syncMessage(state.reference_sync);
+      }
+    }
+    scheduleSyncCheck();
+  },450);
+}
+async function updateFromGithub(){
+  const current=state.reference_sync;
+  if(current?.status==='running')return;
+  const source=(folderEdit??current.source).trim();
+  state.reference_sync=await api.call('reference_sync',{source});
+  folderEdit=null;
+  render();
+}
 function referencesView() {
-  return `<div class="section-header"><input id="library-search" class="library-search" placeholder="${t('searchModels')}" aria-label="${t('model')}" value="${escape(librarySearch)}"><div class="actions"><button data-reference-refresh>${t('refreshReferences')}</button>${button('import-reference','import')}${button('generate-reference','rebuild','primary')}</div></div>
-    <p class="library-count">${latestReferences().length} ${t('models')} · ${state.references.length} ${t('referenceVersions')}</p>${state.reference_errors?.length?`<details class="warning"><summary>${t('referenceLoadErrors')} · ${state.reference_errors.length}</summary>${state.reference_errors.map((x:Row)=>`<p>${escape(x.file)} · ${t(x.reason)}</p>`).join('')}</details>`:''}<div id="reference-rows">${referenceRows(librarySearch)}</div>`;
+  const sync=state.reference_sync||{}, running=sync.status==='running';
+  const source=sync.source||'';
+  const shortSource=source.split('/').slice(3,5).join('/');
+  return `<div class="section-header reference-toolbar">
+    <input id="library-search" class="library-search" placeholder="${t('searchModels')}" aria-label="${t('model')}" value="${escape(librarySearch)}">
+    <div class="actions">
+      <button data-reference-refresh class="library-refresh" title="${t('refreshReferences')}" aria-label="${t('refreshReferences')}">↻</button>
+      ${button('import-reference','import')}${button('generate-reference','rebuild')}
+      <button id="github-update" class="primary" ${running?'disabled':''}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 15v5h16v-5"/></svg>${t(running?'syncWorking':'syncGithub')}</button>
+    </div></div>
+    <div class="library-count sync-summary"><span>${latestReferences().length} ${t('models')} · ${state.references.length} ${t('referenceVersions')}</span>
+      <span id="github-progress" role="status" class="${sync.status==='failed'?'sync-error':''}">${escape(syncMessage(sync))}</span>
+      <details class="sync-source" ${disclosure('github-source')}><summary title="${escape(source)}">${t('syncFolder')} · ${escape(shortSource)}</summary>
+        <div class="sync-edit">
+          <label>GitHub<input id="github-folder" type="url" autocomplete="off" spellcheck="false" maxlength="512" value="${escape(folderEdit??source)}" ${running?'disabled':''}></label>
+          <button id="github-default" class="small" ${running?'disabled':''}>${t('syncDefault')}</button>
+          <small>${t('syncFolderHint')}</small>
+        </div>
+      </details>
+    </div>${state.reference_errors?.length?`<details class="warning"><summary>${t('referenceLoadErrors')} · ${state.reference_errors.length}</summary>${state.reference_errors.map((x:Row)=>`<p>${escape(x.file)} · ${t(x.reason)}</p>`).join('')}</details>`:''}<div id="reference-rows">${referenceRows(librarySearch)}</div>`;
 }
 function referenceRow(r:Row){return `<tr><td>${escape(r.model.split('/').at(-1))}<small>${escape(r.family)} · ${fmtDate(r.date)}</small></td><td class="mono">${r.version}</td><td>${t(r.source)}<details ${disclosure('reference:'+r.id)}><summary>${t('details')}</summary><p>${t('referencePurpose')}: ${escape(t(r.purpose))}<br>${t('source')}: ${escape(r.provenance)}<br>${t('provider')}: ${escape(r.provider)}<br>${t('sourceNote')}: ${escape(r.source_note || t('unknown'))}<br>${t('calibration')}: ${r.calibration_count} · ${t(r.baseline_available?'publishedSelfTest':'needs_calibration')}</p>${state.calibrations.filter((c:Row)=>c.reference===r.id).map((c:Row)=>`<p>${fmtDate(c.created)} · ${escape(c.environment.client||c.environment.protocol)} · ${escape(t(c.environment.layout))} · ${escape(c.source)}<br>${t('referencePurpose')}: ${escape(t(c.provenance?.purpose || (c.source.startsWith('published-')?'published-reference':'trusted-reference')))}<br>${t('sourceNote')}: ${escape(c.provenance?.source_note || t('unknown'))}</p>`).join('')}</details></td><td>${r.count}</td><td><div class="actions"><button class="small" data-use="${r.id}">${t('use')}</button><button class="small" data-ref-export="${r.id}">${t('export')}</button><button class="small" data-ref-calibrate="${r.id}">${t('calibrate')}</button></div></td></tr>`;}
 function referenceRows(search: string) {
@@ -685,6 +821,11 @@ function reportDetails(r:Row) {
   const fields: [string,unknown][]=[['model',r.model],['version',r.version],['method',r.method],['date',fmtDate(r.created)],['entry',t(r.entry)],
     ['declaredModel',r.connection?.declared_model || t('unknown')],['endpointHost',r.connection?.endpoint_host || '—'],['calibration',r.calibration || t('none')],['referencePurpose',r.baseline_purpose?t(r.baseline_purpose):t('unknown')]];
   for (const key of ['client','reasoning','context','tools','layout','protocol','temperature','thinking']) {
+    if(key==='thinking' && r.connection?.requested_effort){
+      fields.push([key,thinkingSummary(r.connection)]);
+      continue;
+    }
+    if(key==='temperature' && r.connection?.sampling_temperature===null)continue;
     if (env[key]!==undefined) fields.push([key,labelValue(env[key])]);
   }
   return `<section class="panel report-details" id="report-details" tabindex="-1"><div class="section-header"><h2>${t('reportDetails')}</h2><div class="actions">${button('copy-report-summary','copySummary')}${button('close-report','close')}</div></div>
@@ -720,6 +861,7 @@ function render() {
   bindLocal();
   if(tab==='settings')bindSettings({lang,meta:settingsMeta,api,action,notify:toast,translate:t,language:async next=>{lang=next;localStorage.setItem('language',lang);await api.call('ui_language',{language:lang});render();}});
   (document.getElementById('local-info-dialog') as HTMLDialogElement).onclose=()=>{updateLocalDetail(true);void quoteLocal();};
+  if(state.reference_sync?.status==='running')scheduleSyncCheck();
   if(tab==='local')void quoteLocal();
   if(tab==='api' && !taskWorkspace().estimate)void quoteApi();
   if(tab==='clients'){
@@ -754,20 +896,39 @@ async function saveDraft() {
   if (tab === 'manual' && selected) { draft = value('answers'); await api.call('draft_save',{reference:selected,session:manualSession,text:draft}); }
 }
 function on(id: string, fn: () => Promise<void>) {
-  document.getElementById(id)?.addEventListener('click', () => void action(fn));
+  const element=document.getElementById(id);
+  if(element)element.onclick=()=>void action(fn);
 }
 function bindPrepare(){
   on('prepare-api',async()=>{
     const data:Row={...captureApi(),kind:'check',preflight:true};
     if(preparationTask()?.consumed_by)data.preparation_id='';
-    if(!confirm(t('confirmPreflight')))return;
     const estimate=await api.call('estimate',data);
     const task=await api.call('start',{...data,consent:true,confirmation:estimate.confirmation});
-    workspaces.api.form.preparation_id=task.id;workspaces.api.estimate=null;
-    await refresh();render();
+    workspaces.api.form.preparation_id=task.id;workspaces.api.estimate=null;quoteRevision++;
+    showStartedTask(task,data.preparation_id);
   });
 }
+function bindApiAddress(id:string, protocolId:string){
+  const field=document.getElementById(id) as HTMLInputElement|null;
+  if(!field)return;
+  const hint=document.createElement('small');
+  hint.id=id+'-hint';hint.className='api-address-hint';hint.setAttribute('role','status');
+  field.setAttribute('aria-describedby',hint.id);
+  field.after(hint);
+  const update=()=>{
+    field.removeAttribute('aria-invalid');
+    // A domain alone can be valid. Never rewrite the input or try a second URL.
+    const bare=/^https?:\/\/[^/?#\s]+\/?$/i.test(field.value);
+    hint.hidden=!bare;hint.textContent=bare?t('apiRootHint'):'';
+  };
+  field.addEventListener('input',update);
+  document.getElementById(protocolId)?.addEventListener('change',update);
+  update();
+}
 function bind() {
+  bindApiAddress('base-url','protocol');
+  bindApiAddress('local-add-url','local-add-protocol');
   root.querySelectorAll<HTMLButtonElement>('[data-appearance]').forEach(control => {
     control.onclick = () => {
       applyAppearance(control.dataset.appearance === 'day' ? 'day' : 'night');
@@ -823,6 +984,10 @@ function bind() {
     w.estimate=null;render();
   }));
   root.querySelectorAll('#base-url,#api-key,#target-model,#protocol,#request-limit,#token-limit,#input-price,#output-price,#api-calibration,#contrast-connection,#reference-purpose,#source-note,#generation-rounds,#generation-quota,#layout-passes,#reference-confirmed,#trusted-api').forEach(el=>el.addEventListener('input',()=>{
+    if(['base-url','api-key','protocol'].includes(el.id)){
+      const saved=document.getElementById('saved-connection') as HTMLSelectElement|null;
+      if(saved?.value){saved.value='';delete taskWorkspace().form.auth_scheme;}
+    }
     captureApi();taskWorkspace().estimate=null;quoteRevision++;
     if(tab==='api'){
       if(['base-url','api-key','target-model','protocol'].includes(el.id)){taskWorkspace().form.preparation_id='';document.getElementById('connection-verification')!.innerHTML=verificationContent();bindPrepare();}
@@ -843,6 +1008,12 @@ function bind() {
     }else{taskWorkspace().estimate=await api.call('estimate',data);document.getElementById('cost-estimate')!.innerHTML=estimateContent();}
   });
     if(tab!=='api')on('start-task',async () => { const data=captureApi();const estimate=taskWorkspace().estimate;if(!estimate)throw new Error('consent_required');await api.call('start',{...data,confirmation:estimate.confirmation});await refresh();updateTasks(); });
+  on('github-update',updateFromGithub);
+  document.getElementById('github-folder')?.addEventListener('input',()=>{folderEdit=value('github-folder');});
+  on('github-default',async()=>{
+    folderEdit=state.reference_sync.default_source;
+    (document.getElementById('github-folder') as HTMLInputElement).value=state.reference_sync.default_source;
+  });
   on('import-reference',async () => { const result=await api.importFile();if(result){await refresh();render();toast(t('savedOk'));} });
   on('generate-reference',async () => { await navigate('maintenance');taskWorkspace().form.kind='generate';taskWorkspace().estimate=null;render(); });
   document.getElementById('library-search')?.addEventListener('input',()=>{rememberDisclosures(document.getElementById('reference-rows')!);librarySearch=value('library-search');replaceContent(document.getElementById('reference-rows')!,()=>referenceRows(librarySearch));});
@@ -899,10 +1070,43 @@ window.addEventListener('resize',positionFieldHelp);
 window.addEventListener('scroll',positionFieldHelp);
 root.innerHTML='<p class="loading">ModelMonitor · Loading local engine…</p>';
 void action(async()=>{await api.call('ui_language',{language:lang});await refresh();await loadReference();render();});
+let nextPoll=0;
 setInterval(async()=>{
-  if(busy||polling||(!state.tasks.some((t:Row)=>t.status==='running')&&!(tab==='clients'&&state.proxy.running)))return;
+  if(busy || polling || performance.now()<nextPoll)return;
+  const active=state.tasks.filter((t:Row)=>t.status==='running');
+  const proxyView=tab==='clients' && state.proxy.running;
+  if(!active.length && !proxyView)return;
   polling=true;
-  try{await refresh();updateTasks();if(tab==='local'){updateLocalDetail();await quoteLocal();}if(tab==='api'){const box=document.getElementById('connection-verification');if(box){box.innerHTML=verificationContent();bindPrepare();}if(!workspaces.api.estimate)await quoteApi();}const observations=document.getElementById('request-observation-rows');if(observations)observations.innerHTML=observationRows();if(tab==='clients')updateClientStatus();const count=document.getElementById('proxy-count');if(count)count.textContent=`${t('totalCalls')}: ${state.proxy.requests || 0}`;}
+  const snapshot=state;
+  try{
+    if(proxyView)await refresh();
+    else{
+      const updates:Row[]=await api.call('task_progress',{ids:active.map((t:Row)=>t.id)});
+      if(busy || state!==snapshot)return;
+      const finished=updates.filter(row=>row.status!=='running');
+      if(finished.some(row=>row.origin==='clients' || ['generate','calibrate'].includes(row.kind)))await refresh();
+      else{
+        const reports:Row[]=await Promise.all(finished.filter(row=>row.report).map(row=>api.call('report_export',{id:row.report})));
+        if(busy || state!==snapshot)return;
+        if(reports.length){
+          const ids=new Set(reports.map(row=>row.id));
+          state.reports=[...reports,...state.reports.filter((row:Row)=>!ids.has(row.id))];
+        }
+        const byId=new Map(updates.map(row=>[row.id,row]));
+        state.tasks=state.tasks.map((row:Row)=>byId.get(row.id) || row);
+      }
+    }
+    updateTasks();
+    if(tab==='local'){updateLocalDetail();await quoteLocal();}
+    if(tab==='api'){
+      const box=document.getElementById('connection-verification');
+      if(box){box.innerHTML=verificationContent();bindPrepare();}
+      if(!workspaces.api.estimate)await quoteApi();
+    }
+    const observations=document.getElementById('request-observation-rows');if(observations)observations.innerHTML=observationRows();if(tab==='clients')updateClientStatus();const count=document.getElementById('proxy-count');if(count)count.textContent=`${t('totalCalls')}: ${state.proxy.requests || 0}`;}
   catch{/* Poll errors do not overwrite user input. Explicit actions report errors. */}
-  finally{polling=false;}
-},1500);
+  finally{
+    nextPoll=performance.now()+(active.some((row:Row)=>row.preflight)?0:proxyView?1250:450);
+    polling=false;
+  }
+},200);

@@ -14,7 +14,7 @@ import time
 import tempfile
 import uuid
 import copy
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from dataclasses import dataclass
 from response_observation import observe_response
 from pathlib import Path
@@ -25,7 +25,13 @@ import requests
 from core import METHOD, Store, digest, environment, kbf, now, parse_answers, prompt
 from connections import Recovery, Relay, endpoint_url
 from pricing import Prices
+from reference_sync import ReferenceSync
 from diagnostics import TaskLog
+from transport_pool import SessionPool, transport_key
+from codex_worker import NativePool
+
+from audit_budget import AuditBudget, make_budget, remaining, charge, output_key
+import thinking_policy
 
 
 def canonical_model(model):
@@ -53,10 +59,16 @@ class Admission:
 class Usage:
     def __init__(self, options, event=None):
         self.lock=threading.RLock()
+        self.changed = threading.Condition(self.lock)
+        self.forecast = AuditBudget(options['_audit_budget']) if options.get('_audit_budget') else None
+        self.sample_output_left = None
+        self.last_sample = None
+        self.saw_thinking = False
+        self.limited_reasoning = thinking_policy.limited(options.get("_verified_strategy"))
         self._request_state=threading.local()
         self.halt=threading.Event()
         self.limit_requests = int(options.get('request_limit', 100))
-        self.limit_tokens = int(options.get('token_limit', 100000))
+        self.limit_tokens = int(options.get('token_limit', 1000000 if options.get('transport')=='codex-account' else 500000))
         if not 1 <= self.limit_requests <= 10000 or not 1 <= self.limit_tokens <= 10_000_000:
             raise ValueError('invalid_budget')
         self.requests = self.reported = self.estimated = 0
@@ -86,10 +98,30 @@ class Usage:
             raise TaskStop('cancelled')
         if self.halt.is_set():
             raise TaskStop('peer_failed')
+        if self.sample_output_left is not None:
+            key = output_key(payload)
+            if self.sample_output_left <= 0 and self.unknown and not self.saw_thinking:
+                raise TaskStop('forecast_unknown')
+            if self.sample_output_left <= 0:
+                raise TaskStop('thinking_limit' if self.saw_thinking else 'response_truncated')
+            payload[key] = min(payload[key], self.sample_output_left)
+        if self.forecast:
+            # Near the cap, let an in-flight request settle before spending the
+            # balance. Its reservation may be much larger than actual usage.
+            while self.forecast.can_wait(payload):
+                self.changed.wait(.1)
+                if self.cancel.is_set():raise TaskStop('cancelled')
+                if self.halt.is_set():raise TaskStop('peer_failed')
         reserve = len(json.dumps(payload, ensure_ascii=False).encode()) + int(
-            payload.get('max_output_tokens', payload.get('max_tokens', 2000)))
+            payload.get(output_key(payload), 2000))
         if self.requests >= self.limit_requests or self.estimated + reserve > self.limit_tokens:
             raise TaskStop('budget_exhausted')
+        if self.forecast:
+            try:
+                self.forecast.reserve(self.requests+1, payload)
+            except TaskStop as exc:
+                self.log_budget_stop(str(exc))
+                raise
         self.requests += 1
         self._request_state.number=self.requests
         self.estimated += reserve  # Conservative reservation retained even when upstream omits usage.
@@ -99,19 +131,41 @@ class Usage:
         return Admission(self.stage,reserve,self.current_request)
 
     @usage_locked
-    def mark_unknown(self):
+    def mark_unknown(self, *, number=None, pause=False):
+        if self.sample_output_left is not None and pause:
+            self.sample_output_left = 0
+        if self.forecast:
+            self.forecast.unknown(self.current_request if number is None else number, pause=pause)
+            self.changed.notify_all()
         self.unknown = True
         self.missing_usage_events += 1
 
+    def log_budget_stop(self, reason):
+        log = getattr(self, 'diagnostics', None)
+        if log and self.forecast:
+            tokens, usd = remaining(self.forecast.plan)
+            log.emit('audit_paused', phase=self.stage, request=self.requests, reason=reason,
+                     remaining_tokens=tokens, remaining_usd=usd)
+
     @usage_locked
-    def record(self, data, *, admission=None):
+    def check_forecast(self):
+        if self.forecast and self.forecast.stop:
+            self.log_budget_stop(self.forecast.stop)
+            raise TaskStop(self.forecast.stop)
+
+    @usage_locked
+    def record(self, data, *, admission=None, successful=True, meta=None):
         # Native requests are admitted by the relay thread and settled by the
         # task thread. Carry their stage/reservation explicitly across that boundary.
         stage=admission.stage if admission is not None else self.stage
         reserve=admission.reserve if admission is not None else self.pending_reserve
         u = data.get('usage') or {}
-        if not u or not (('prompt_tokens' in u or 'input_tokens' in u) and ('completion_tokens' in u or 'output_tokens' in u)):
-            self.mark_unknown()
+        number = admission.request if admission is not None else self.current_request
+        values = [u.get('prompt_tokens',u.get('input_tokens')), u.get('completion_tokens',u.get('output_tokens')),
+                  u.get('cache_read_input_tokens',0), u.get('cache_creation_input_tokens',0),
+                  u.get('total_tokens',0)] if isinstance(u,dict) else []
+        if not values or any(type(x) is not int or x < 0 for x in values) or not sum(values[:4]):
+            self.mark_unknown(number=number, pause=successful)
             self.pending_reserve = 0
             return
         inp = max(0, int(u.get('prompt_tokens', u.get('input_tokens', 0))))
@@ -123,6 +177,22 @@ class Usage:
         self.reported += max(inp + out, int(u.get('total_tokens', 0)))
         self.stages[stage]['reported_tokens'] += max(inp + out, int(u.get('total_tokens', 0)))
         actual=max(inp + out,int(u.get('total_tokens',0)))
+        if self.sample_output_left is not None:
+            self.sample_output_left -= out
+            self.last_sample = dict(input_tokens=inp, output_tokens=out, reported_tokens=actual)
+        if self.forecast:
+            self.forecast.settle(number, inp, out, actual)
+            if successful and meta:
+                # Stop waiting workers before releasing this request's hold.
+                over = out > (meta.get('output_limit') or out)
+                # Low/Minimal may vary per batch. The actual per-call limit and
+                # the cumulative token and cost reservations still apply.
+                unexpected = not self.limited_reasoning and out > self.forecast.plan['sample_output']
+                if meta['thinking_state']=='detected' and (meta['truncated'] or over or unexpected):
+                    self.forecast.stop = 'thinking_limit'
+                elif meta['truncated'] or over:
+                    self.halt.set()
+            self.changed.notify_all()
         self.estimated = max(self.reported,self.estimated-reserve+actual)
         self.pending_reserve = 0
 
@@ -133,7 +203,8 @@ class Usage:
         cost = None
         if a is not None and b is not None and not self.unknown and not self.prices_unknown:
             cost = (self.input * float(a) + self.output * float(b)) / 1_000_000
-        return {'billing':'account-plan' if prices.get('transport')=='codex-account' else 'api', 'requests': self.requests, 'reported_tokens': self.reported,
+        return {**({'audit_budget': dict(self.forecast.plan)} if self.forecast else {}),
+                'billing':'account-plan' if prices.get('transport')=='codex-account' else 'api', 'requests': self.requests, 'reported_tokens': self.reported,
                 'reserved_tokens': self.estimated, 'unknown_usage': self.unknown,
                 'request_limit':self.limit_requests,'token_limit':self.limit_tokens,
                 'input_tokens':self.input,'output_tokens':self.output,
@@ -144,6 +215,10 @@ class Usage:
 
 
 LOCAL = threading.local()
+
+
+class StrategyRejected(Exception):
+    """Try another request shape only when the control was rejected or ignored."""
 
 
 class MeteredRequests:
@@ -181,7 +256,7 @@ class MeteredRequests:
         if progress:
             progress(usage.stage)
         log=getattr(LOCAL,'diagnostics',None)
-        if log and usage.stage=='strategy_probe':
+        if log and usage.stage=='strategy_probe' and usage.sample_output_left is None:
             strategy=next((name for name,yes in [('reasoning_none',payload.get('reasoning',{}).get('effort')=='none'),('reasoning_minimal',payload.get('reasoning',{}).get('effort')=='minimal'),('thinking_disabled',payload.get('thinking',{}).get('type')=='disabled'),('enable_thinking_false',payload.get('enable_thinking') is False)] if yes),'other')
             log.emit('strategy_attempt',phase=usage.stage,strategy=strategy,request=usage.current_request)
         kwargs['allow_redirects'] = False
@@ -199,16 +274,25 @@ class MeteredRequests:
         metadata=dict(phase=usage.stage,request=usage.current_request,batch=getattr(LOCAL,'batch',None),attempt=getattr(LOCAL,'attempt',None),network_attempt=getattr(LOCAL,'network_attempt',1),batch_size=getattr(LOCAL,'batch_size',None))
         if log:log.emit('http_start',**metadata)
         try:
-            session=getattr(LOCAL,'session',None)
-            if session:
-                response=session.post(url,stream=True,**kwargs)
-                headers_ms=round((time.perf_counter()-started)*1000,2)
-                status=response.status_code
-                # Consume exactly once, preserving the existing JSON/extraction API.
-                try:response.content
-                finally:response.close()
-            else:response=requests.post(url,**kwargs)
-            status=response.status_code
+            pool = getattr(LOCAL, 'session_pool', None)
+            if pool is not None:
+                key = transport_key(LOCAL.session_scope, url, kwargs.get('headers', {}))
+                lease = pool.borrow(key)
+            else:
+                lease = contextlib.nullcontext((getattr(LOCAL, 'session', None), False))
+            with lease as (session, reused):
+                metadata['session_reused'] = reused
+                if session:
+                    response = session.post(url, stream=True, **kwargs)
+                    headers_ms = round((time.perf_counter()-started)*1000, 2)
+                    status = response.status_code
+                    try:
+                        response.content
+                    finally:
+                        response.close()
+                else:
+                    response = requests.post(url, **kwargs)
+                status = response.status_code
         except requests.RequestException as exc:
             error=type(exc).__name__;usage.mark_unknown()
             raise
@@ -218,16 +302,24 @@ class MeteredRequests:
                 log.emit('http_end',**metadata,status=status,error_type=error,elapsed_ms=elapsed,headers_ms=headers_ms,body_ms=round(elapsed-headers_ms,2) if headers_ms is not None else None)
         try:
             response_data=response.json()
-            usage.record(response_data)
-            meta=observe_response(response_data,payload.get('max_output_tokens',payload.get('max_tokens')))
+            if not isinstance(response_data,dict):raise ValueError('upstream_error')
+            meta=observe_response(response_data,payload.get(output_key(payload)))
+            usage.record(response_data, successful=status < 300, meta=meta)
             LOCAL.response_meta=meta
             if log:log.emit('response_meta',**metadata,**meta)
             if log:log.emit('usage',phase=usage.stage,request=usage.current_request,input_tokens=usage.input,output_tokens=usage.output)
         except (ValueError, TypeError):
-            usage.mark_unknown()
+            usage.mark_unknown(pause=status < 300)
         if response.status_code in (401, 403):
             raise TaskStop('authentication_failed')
-        if response.status_code in (400, 404, 405, 415, 422) and getattr(LOCAL, 'stage', '') != 'strategy_probe':
+        # Trying more reasoning parameters cannot repair a missing route.
+        if response.status_code == 404:
+            raise TaskStop('endpoint_not_found')
+        if response.status_code == 405:
+            raise TaskStop('endpoint_method_not_allowed')
+        if response.status_code in (400, 422) and usage.sample_output_left is not None:
+            raise StrategyRejected('unsupported_parameter')
+        if response.status_code in (400, 415, 422) and getattr(LOCAL, 'stage', '') != 'strategy_probe':
             raise TaskStop('protocol_incompatible')
         return response
 
@@ -273,6 +365,7 @@ class App:
     def __init__(self, data, bundled, home=None, codec=None, codex_mock_upstream=None):
         self.codex_mock_upstream=codex_mock_upstream
         self.store = Store(data, bundled)
+        self.reference_sync = ReferenceSync(self.store)
         self.prices = Prices(self.store.root, refresh=home is None)
         os.environ['MODELMONITOR_GENERATED_DIR'] = str(self.store.root / 'generated-work')
         self.recovery = Recovery(data, home, **({'codec': codec} if codec else {}))
@@ -280,6 +373,9 @@ class App:
         self.local_connections = LocalConnections(self.recovery)
         self.tasks = {}
         self.worker_lock = threading.Lock()
+        self.sessions = SessionPool()
+        self.probe_workers = ThreadPoolExecutor(max_workers=2, thread_name_prefix='probe')
+        self.native = NativePool()
         self.relay = None
         for task in self.store.list('task'):
             if task['status'] == 'running':
@@ -332,7 +428,7 @@ class App:
         if (data.get('kind', 'audit') != 'audit' or data.get('preflight') or
                 task.get('kind') != 'audit' or task.get('preflight') or task.get('resumed_by') or
                 task.get('status') not in ('connection_failed','upstream_error','rate_limited','cancelled',
-                                          'interrupted','budget_exhausted','numbering_conflict','response_truncated') or
+                                          'interrupted','budget_exhausted','numbering_conflict','response_truncated','thinking_limit') or
                 task.get('resume_binding') != self.preparation_binding(data) or
                 task.get('confirmed_settings', {}).get('method') != METHOD or
                 task.get('origin') != data.get('task_origin', 'api')):
@@ -374,9 +470,11 @@ class App:
 
     def public_task(self,task):
         row=dict(task)
+        effort=thinking_policy.EFFORTS.get(task.get('thinking_strategy'))
+        if effort:row['requested_effort']=effort
         row.pop('resume_binding', None)
         row.pop('preparation_binding', None)
-        row['resumable'] = bool(task.get('resume_binding') and task.get('confirmed_settings',{}).get('batch_size')==10 and not task.get('resumed_by') and task['status'] in ('connection_failed','upstream_error','rate_limited','cancelled','interrupted','budget_exhausted','numbering_conflict','response_truncated'))
+        row['resumable'] = bool(task.get('resume_binding') and task.get('confirmed_settings',{}).get('batch_size')==10 and not task.get('resumed_by') and task['status'] in ('connection_failed','upstream_error','rate_limited','cancelled','interrupted','budget_exhausted','numbering_conflict','response_truncated','thinking_limit'))
         config={**(task.get('confirmed_settings') or {}),'reference':task.get('reference')}
         if task.get('usage') and task['usage'].get('price_source')!='openrouter':
             config=self.priced(config);u=dict(task['usage']);a,b=config['input_price'],config['output_price']
@@ -395,6 +493,62 @@ class App:
             else:
                 row['usage']={**row['usage'],'estimated_cost':None,'price_source':'openrouter','price_basis':'unavailable','not_a_bill':True}
         return row
+
+    def audit_plan(self, data, prepared, parent, prices, sample_known):
+        """Bind a quote to the server-owned preflight and all its continuations."""
+        if data.get('kind', 'audit') != 'audit':
+            return None, None
+        native = data.get('transport') == 'codex-account'
+        previous = (parent or {}).get('usage') or {}
+        if parent:
+            settings = parent.get('confirmed_settings', {})
+            plan = previous.get('audit_budget') or settings.get('audit_budget')
+            if plan:
+                if prices != [settings.get('input_price'), settings.get('output_price')]:
+                    return None, 'forecast_changed'
+                return dict(plan), None
+            # Migrate existing desktop checkpoints using the original sample,
+            # original number of batches and cumulative metered usage.
+            tasks = {t['id']: t for t in self.store.list('task')}
+            original, seen = parent, set()
+            while original.get('resume_from'):
+                if original['id'] in seen or original['resume_from'] not in tasks:
+                    return None, 'forecast_unknown'
+                seen.add(original['id'])
+                original = tasks[original['resume_from']]
+            prepared = next((t for t in tasks.values() if t.get('preflight') and
+                             t.get('consumed_by') == original['id']), None)
+            if prepared:
+                old = original.get('confirmed_settings', {})
+                if prices != [old.get('input_price'), old.get('output_price')]:
+                    return None, 'forecast_changed'
+                sample_known = not (prepared.get('sample_usage') or {}).get('unknown_usage', True)
+        if not prepared:
+            if parent and (native or 'preflight_sample' in previous.get('stages', {})):
+                return None, 'forecast_unknown'
+            # Direct jobs without a preflight use the explicit request/token caps.
+            return None, None
+        sample = prepared.get('sample_usage') or {}
+        probes = self.store.reference(data['reference'])['probes']
+        groups = batches(probes, data['batch_size'])
+        count = len(groups)
+        factor = max(count, len(probes) / max(1, prepared.get('sample_probe_count', 10)))
+        # Do not multiply a paid formatting retry by every group in the audit.
+        basis = sample.get('last_request') if not parent and sample_known else None
+        plan = make_budget({**(basis or sample), 'unknown_usage': not sample_known}, factor, prices, native)
+        if not plan:
+            return None, 'forecast_unknown'
+        if not native:
+            plan['sample_prompt_bytes'] = len(prompt([probe for _, probe in groups[0]]).encode('utf-8'))
+        if parent:
+            initial = prepared.get('usage') or {}
+            if previous.get('unknown_usage', True) or initial.get('unknown_usage', True):
+                return None, 'forecast_unknown'
+            delta = [previous[k] - initial[k] for k in ('input_tokens','output_tokens','reported_tokens')]
+            if min(delta) < 0 or delta[2] < sum(delta[:2]):
+                return None, 'forecast_unknown'
+            charge(plan, *delta)
+        return plan, None
 
     def estimate(self, data):
         data=self.priced(data)
@@ -421,6 +575,10 @@ class App:
             completed = set(checkpoint.get('completed', []))
             n = sum(not all(i in completed for i, _ in group) for group in batches(self.store.reference(data['reference'])['probes'], data['batch_size']))
         usage = Usage(data)
+        if parent and (parent.get('usage') or {}).get('audit_budget'):
+            settings = parent['confirmed_settings']
+            if usage.limit_requests > settings['request_limit'] or usage.limit_tokens > settings['token_limit']:
+                raise ValueError('resume_changed')
         if data.get('base_url'):
             endpoint_url(data['base_url'],data.get('protocol','openai-chat'))
         if data.get('via_proxy'):
@@ -474,25 +632,25 @@ class App:
             counts=[sample.get(k) for k in ('input_tokens','output_tokens','reported_tokens')]
             if all(type(v) is int and v>=0 for v in counts) and counts[2]>0 and sum(counts[:2])==counts[2]:
                 sample_known = True
-        sample_tokens = sample.get('reported_tokens') if sample_known else None
-        factor = len(self.store.reference(data['reference'])['probes']) / (prepared or {}).get('sample_probe_count',10) if sample and data.get('reference') else n
-        if factor is not None and n is not None:factor=max(factor,n)
-        projected_tokens = math.ceil(sample_tokens * factor) if sample_tokens is not None and factor else None
-        projected_cost = ((sample.get('input_tokens', 0)*float(prices[0]) + sample.get('output_tokens', 0)*float(prices[1])) * factor / 1_000_000
-                          if projected_tokens is not None and all(x is not None for x in prices) and not data.get('contrast_id') else None)
+        plan, stop_reason = self.audit_plan(data, prepared, parent, prices, sample_known)
+        projected_tokens, projected_cost = remaining(plan) if plan else (None, None)
+        if plan:
+            safe['audit_budget'] = plan
+            if AuditBudget(plan).available_output() < min(plan['sample_output'], kbf.CLOZE_TOKENS_PER_QUESTION):
+                stop_reason = 'forecast_limit'
         preparation_cost = ((spent.get('input_tokens', 0)*float(prices[0]) + spent.get('output_tokens', 0)*float(prices[1])) / 1_000_000
                             if spent and not spent.get('unknown_usage') and all(x is not None for x in prices) else None)
-        return {'remaining_requests':remaining_requests, 'remaining_tokens':remaining_tokens,
+        return {'pause_reason':stop_reason, 'remaining_requests':remaining_requests, 'remaining_tokens':remaining_tokens,
                 'projected_audit_tokens':projected_tokens, 'projected_audit_cost':projected_cost,
                 'preparation_cost':preparation_cost, 'preparation_usage':spent,
-                'budget_sufficient':remaining_requests >= (n or 1) and remaining_tokens > 0 and (projected_tokens is None or remaining_tokens >= projected_tokens),
+                'budget_sufficient':not stop_reason and remaining_requests >= (n or 1) and remaining_tokens > 0 and (parent is not None or projected_tokens is None or remaining_tokens >= projected_tokens),
                 'minimum_requests': n, 'request_limit': usage.limit_requests,
                 'token_limit': usage.limit_tokens, 'estimated_ceiling_usd':
                 usage.limit_tokens * max(map(float, prices)) / 1_000_000 if all(x is not None for x in prices) and not data.get('contrast_id') else None,
                 'price_source': 'openrouter',
                 **{k:data.get(k) for k in ('price_model','price_basis','price_date')},
                 'not_a_bill': True, 'confirmation': digest(safe),
-                'summary': {**{k: safe[k] for k in ('reference','kind','base_url','model','protocol','via_proxy','input_price','output_price','local_id','configuration_id','transport','batch_size','resume_from','concurrency')},
+                'summary': {**({'audit_budget':plan} if plan else {}), **{k: safe[k] for k in ('reference','kind','base_url','model','protocol','via_proxy','input_price','output_price','local_id','configuration_id','transport','batch_size','resume_from','concurrency')},
                     **{k:data.get(k) for k in ('price_source','price_model','price_basis','price_date')},
                     'request_limit':usage.limit_requests, 'token_limit':usage.limit_tokens,
                     'purpose':data.get('purpose','trusted-reference'), 'source_note':str(data.get('source_note',''))[:1000] if kind in ('calibrate','generate') else '',
@@ -502,14 +660,30 @@ class App:
                                   'layout_passes':int(data.get('layout_passes',0)), 'batch_size':10} if kind=='generate' else None,
                     'stages':(['strategy_probe','generation'] + (['contrast'] if data.get('contrast') else []) +
                               (['layout_filter'] if int(data.get('layout_passes',0)) else []) + ['calibration']) if kind=='generate' else
-                             ['connection_check'] if kind=='check' else ['strategy_probe','calibration' if kind=='calibrate' else 'audit'],
+                             ['preflight_sample'] if data.get('preflight') else ['connection_check'] if kind=='check' else ['strategy_probe','calibration' if kind=='calibrate' else 'audit'],
                     'contrast':{k:data['contrast'].get(k) for k in ('base_url','model','protocol')} if data.get('contrast') else None},
                 'strategy_requests': 'included-in-budget; endpoint-dependent',
                 'baseline_available':baseline_available}
 
-    def strategy(self, config):
+    def strategy(self, config, task=None):
         key = (endpoint_url(config['base_url'], config['protocol']), config['protocol'], config['model'])
-        if config.get('kind','audit') in ('audit','check'):key=(*key,'audit-response-v2')
+        if config.get('kind','audit') in ('audit','check'):
+            # Direct/relay audits have no saved preflight. Probe once under
+            # the same policy, without changing the reference enrollment code.
+            usage=LOCAL.usage
+            previous=LOCAL.stage
+            trial={'kind':'check','id':(task or {}).get('id'),'reference':config['reference']}
+            try:
+                self.preflight(trial,dict(config,preflight=True),usage,stage='strategy_probe')
+                return trial['thinking_strategy']
+            except (ValueError, TaskStop, requests.RequestException):
+                if task is not None:
+                    for field in ('failure_detail', 'thinking_evidence', 'response_observation'):
+                        if field in trial:task[field]=trial[field]
+                raise
+            finally:
+                usage.sample_output_left=None
+                LOCAL.stage=previous
         if urlsplit(config['base_url']).hostname=='api.deepseek.com':
             # Documented native controls avoid unnecessary paid strategy probes.
             # https://api-docs.deepseek.com/guides/thinking_mode/
@@ -519,11 +693,7 @@ class App:
             LOCAL.stage = 'strategy_probe'
             try:
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                    options={}
-                    if config.get('kind','audit') in ('audit','check'):
-                        options['inspect_response']=observe_response
-                        if config['protocol']=='anthropic-messages':options['strategies']=('thinking_disabled','thinking_between_tools','bare')
-                    strategy = kbf.discover_thinking_strategy(config['protocol'], config['model'], key[0], config['api_key'], 0, **options)
+                    strategy = kbf.discover_thinking_strategy(config['protocol'], config['model'], key[0], config['api_key'], 0, allow_expanded=False)
                 if strategy is None or strategy == kbf.BARE_EXPANDED_STRATEGY:
                     raise ValueError('protocol_incompatible')
                 kbf.THINKING_STRATEGY_CACHE[key] = strategy
@@ -560,33 +730,65 @@ class App:
         from protocols import build_request
         LOCAL.batch_size=len(group)
         probes = [p for _, p in group]
+        output_limit = kbf.CLOZE_TOKENS_PER_QUESTION * len(probes)
         best_values=None
         LOCAL.batch=num+1
         for attempt in range(2):
             LOCAL.attempt=attempt+1
             log=getattr(LOCAL,'diagnostics',None)
-            if attempt and log:log.emit('batch_retry',batch=num+1,attempt=attempt+1,reason=retry_reason)
+            if attempt and log:
+                log.emit('batch_retry', batch=num+1, attempt=attempt+1, reason=retry_reason,
+                         output_limit=output_limit)
             provider = kbf.auto_pin_provider(config['model'], config['base_url'], config['protocol'], explicit=config.get('provider') or None)
             headers, payload, extract, _, messages = build_request(config['protocol'], config['model'],
-                kbf.TEST_SYS_PROMPT, prompt(probes), 0, 80 * len(probes), config['api_key'], provider)
+                kbf.TEST_SYS_PROMPT, prompt(probes), 0, output_limit, config['api_key'], provider)
             strategy = config.get('_verified_strategy') or self.strategy(config)
-            if strategy=='deepseek-responses-none-v1':payload['reasoning']={'effort':'none'}
-            else:kbf.apply_thinking_strategy(strategy, payload, messages)
+            if strategy in thinking_policy.EFFORTS:
+                thinking_policy.apply_control(strategy, config, payload)
+            elif task['kind'] in ('audit', 'check'):
+                raise TaskStop('thinking_unavailable')
+            else:
+                kbf.apply_thinking_strategy(strategy, payload, messages)
             task['thinking_strategy'] = strategy
+            unmetered_before = usage.missing_usage_events
             response = kbf.requests.post(endpoint_url(config['base_url'], config['protocol']), headers=headers, json=payload)
             if response.status_code >= 300:
                 raise ValueError('authentication_failed' if response.status_code in (401, 403) else
                                  'rate_limited' if response.status_code == 429 else 'upstream_error')
-            response_data=response.json()
-            meta=observe_response(response_data,80*len(probes))
+            try:
+                response_data=response.json()
+            except ValueError as exc:
+                raise ValueError('upstream_error') from exc
+            if not isinstance(response_data,dict):
+                raise ValueError('upstream_error')
+            output_limit = payload.get(output_key(payload), output_limit)
+            meta=observe_response(response_data, output_limit)
             task['response_observation']=meta
-            text = ('\n'.join(b.get('text','') for b in response_data.get('content',[]) if b.get('type')=='text') if config['protocol']=='anthropic-messages' else extract(response_data)) or ''
-            if meta['truncated']:
+            thinking = meta['thinking_state'] == 'detected'
+            if thinking: usage.saw_thinking = True
+            try:
+                text = ('\n'.join(b.get('text','') for b in response_data.get('content',[]) if b.get('type')=='text') if config['protocol']=='anthropic-messages' else extract(response_data)) or ''
+                if not isinstance(text,str):raise ValueError('upstream_error')
+            except (AttributeError,IndexError,KeyError,TypeError) as exc:
+                raise ValueError('upstream_error') from exc
+            if meta['truncated'] or (meta['response_output_tokens'] or 0) > output_limit:
                 self.failed_answer(task,usage,num+1,group,attempt+1,text,'response_truncated',meta)
-                if attempt==0:
-                    retry_reason='response_truncated'
-                    continue
+                # Do not spend another request raising a provider's output limit.
+                if thinking:raise TaskStop('thinking_limit')
+                if output_limit < kbf.CLOZE_TOKENS_PER_QUESTION * len(probes) and usage.forecast:
+                    raise TaskStop('forecast_limit')
                 raise ValueError('response_truncated')
+            usage.check_forecast()
+            if config.get('preflight') and meta['response_output_tokens'] is None:
+                # The first successful but unmetered response cannot fund a retry.
+                usage.sample_output_left = 0
+            if thinking and config.get('preflight'):
+                if not meta['response_output_tokens'] or usage.missing_usage_events != unmetered_before:
+                    raise TaskStop('forecast_unknown')
+                if not thinking_policy.limited(strategy):
+                    if meta['output_limit_reached']:
+                        raise TaskStop('thinking_limit')
+                    raise StrategyRejected('thinking_detected')
             if text:
                 task['connection_result']={'state':'usable','checked_at':now()}
             try:values, info = parse_answers(text, probes)
@@ -627,6 +829,59 @@ class App:
             break
         return best_values
 
+    preflight_candidates = staticmethod(thinking_policy.candidates)
+
+    def preflight(self, task, data, usage, stage='preflight_sample'):
+        # A real group is both the compatibility probe and the pricing sample.
+        # It never contributes answers to the subsequent independent audit.
+        group=batches(self.store.reference(data['reference'])['probes'])[0]
+        task['total']=1
+        LOCAL.stage=stage
+        # Parameter fallbacks share a single sample's output allowance.
+        usage.sample_output_left = kbf.CLOZE_TOKENS_PER_QUESTION * len(group)
+        for strategy in self.preflight_candidates(data):
+            # A provider can silently ignore an off switch. Once that
+            # happens, spend the remainder only on an explicit effort level.
+            if usage.saw_thinking and not thinking_policy.limited(strategy):
+                continue
+            task['thinking_strategy']=strategy
+            task.pop('response_observation', None)
+            task.pop('thinking_evidence', None)
+            before=usage.public(data)
+            missing_before=usage.missing_usage_events
+            trial={'kind':'check','id':task['id'],'reference':task['reference']}
+            log=usage.diagnostics
+            log.emit('strategy_attempt',phase=LOCAL.stage,strategy=strategy,request=usage.requests+1)
+            try:
+                values=self._fetch_group(group,0,dict(data,_verified_strategy=strategy),trial,usage)
+            except StrategyRejected as exc:
+                log.emit('strategy_rejected',phase=LOCAL.stage,strategy=strategy,reason=str(exc))
+                continue
+            finally:
+                if trial.get('failure_detail'):task['failure_detail']=trial['failure_detail']
+                if trial.get('response_observation'):
+                    task['response_observation']=trial['response_observation']
+                    task['thinking_evidence']=trial['response_observation']['thinking_state']
+            if thinking_policy.limited(strategy) and any(v is None for v in values):
+                raise ValueError('calibration_insufficient')
+            if sum(v is not None for v in values)<len(group)*.5:
+                raise ValueError('calibration_insufficient')
+            if usage.cancel.is_set():raise TaskStop('cancelled')
+            task.update({k:v for k,v in trial.items() if not k.startswith('_')})
+            task['thinking_evidence']=trial['response_observation']['thinking_state']
+            task['done']=1
+            after=usage.public(data)
+            task['sample_probe_count']=len(group)
+            task['sample_usage']={k:after[k]-before[k] for k in ('requests','reported_tokens','input_tokens','output_tokens')}
+            task['sample_usage'].update(unknown_usage=usage.missing_usage_events!=missing_before,scope='sample-only-v1')
+            if usage.last_sample and task['sample_usage']['requests'] > 1:
+                task['sample_usage']['last_request'] = usage.last_sample
+            log.emit('strategy_selected',phase=stage,strategy=strategy,thinking_state=task['thinking_evidence'])
+            return
+        if usage.saw_thinking:
+            raise TaskStop('thinking_unavailable')
+        raise ValueError('protocol_incompatible')
+
     def collect(self, ref, config, task, usage):
         vals,completed=self.resume_state(task,ref)
         chunks=batches(ref['probes'],config['batch_size'])
@@ -634,29 +889,28 @@ class App:
         task['done']=sum(all(i in completed for i,_ in g) for g in chunks)
         lock=getattr(LOCAL,'task_lock',threading.RLock())
         self.checkpoint(task,vals,completed,usage,config)
-        strategy=config.get('_verified_strategy') or self.strategy(config)
+        strategy=config.get('_verified_strategy') or self.strategy(config,task)
         task['thinking_strategy']=strategy
+        usage.limited_reasoning=thinking_policy.limited(strategy)
         config=dict(config,_verified_strategy=strategy)
         remaining=[(n,g) for n,g in enumerate(chunks) if not all(i in completed for i,_ in g)]
         concurrency=config.get('concurrency',1) if task['kind']=='audit' and not config.get('preflight') else 1
         context={k:v for k,v in LOCAL.__dict__.items() if k!='session'}
-        sessions=[]
         def fetch(item):
             n,group=item
             local_task=dict(task,alignment_hint_count=0)
             try:
                 if concurrency>1:
-                    session=getattr(LOCAL,'session',None)
                     LOCAL.__dict__.update(context)
-                    if session is None:
-                        session=requests.Session()
-                        sessions.append(session)
-                    LOCAL.session=session
                 values=self._fetch_group(group,n,config,local_task,usage)
                 return n,group,values,local_task,None
             except BaseException as exc:
                 usage.halt.set()
                 return n,group,local_task.get('_partial_values'),local_task,exc
+            finally:
+                if concurrency > 1:
+                    # Threads outlive tasks. Release auth, usage, log and progress references.
+                    LOCAL.__dict__.clear()
         def commit(result):
             n,group,values,detail,error=result
             with lock:
@@ -669,31 +923,44 @@ class App:
                 task['alignment_hint_count']=task.get('alignment_hint_count',0)+detail.get('alignment_hint_count',0)
                 if detail.get('response_observation'):
                     observation=detail['response_observation']
-                    task['response_observation']=observation
+                    # A successful in-flight peer can finish after the failed group.
+                    # Keep the truncation evidence that explains the saved task status.
+                    if not (task.get('response_observation') or {}).get('truncated'):
+                        task['response_observation']=observation
                     rank={'reported_zero':0,'unknown':1,'detected':2}
                     current=task.get('thinking_evidence','reported_zero')
                     task['thinking_evidence']=max(current,observation['thinking_state'],key=lambda v:rank[v])
                 self.checkpoint(task,vals,completed,usage,config)
             return error
-        try:
-            if concurrency==1:
-                for item in remaining:
-                    error=commit(fetch(item))
-                    if error:raise error
-            else:
-                with ThreadPoolExecutor(max_workers=concurrency,thread_name_prefix='probe') as pool:
-                    # No unbounded queue: finish and checkpoint the current pair
-                    # before admitting another pair. Failure stops new batches.
-                    for offset in range(0,len(remaining),concurrency):
-                        futures=[pool.submit(fetch,item) for item in remaining[offset:offset+concurrency]]
-                        failure=None
-                        for future in as_completed(futures):
-                            error=commit(future.result())
-                            if error and str(error)!='peer_failed':failure=failure or error
-                        if failure:raise failure
-                        if usage.cancel.is_set():raise TaskStop('cancelled')
-        finally:
-            for session in sessions:session.close()
+        if concurrency==1:
+            for item in remaining:
+                error=commit(fetch(item))
+                if error:raise error
+        else:
+            pool = self.probe_workers
+            # Refill a free slot as soon as its result is checkpointed. On
+            # failure, drain in-flight answers without admitting new work.
+            queue=iter(remaining)
+            pending=set()
+            failure=None
+            try:
+                while True:
+                    while len(pending)<concurrency and not (failure or usage.halt.is_set() or usage.cancel.is_set()):
+                        item=next(queue,None)
+                        if item is None:break
+                        pending.add(pool.submit(fetch,item))
+                    if not pending:break
+                    finished,pending=wait(pending,return_when=FIRST_COMPLETED)
+                    for future in finished:
+                        error=commit(future.result())
+                        if error and str(error)!='peer_failed':failure=failure or error
+            finally:
+                # A failed checkpoint must not leave the next task sharing running work.
+                if pending:
+                    usage.halt.set()
+                    wait(pending)
+            if failure:raise failure
+            if usage.cancel.is_set():raise TaskStop('cancelled')
         return vals
 
     def start(self, data):
@@ -716,8 +983,15 @@ class App:
         prepared = None if parent else self.preparation(data)
         if data.get('transport')=='codex-account' and not data.get('preflight') and not prepared and not parent:
             raise ValueError('preparation_required')
+        if estimate['pause_reason']:
+            raise ValueError(estimate['pause_reason'])
+        data = dict(data, _audit_budget=estimate['summary'].get('audit_budget'), _verified_strategy=None)
         if (prepared or parent) and not estimate['budget_sufficient']:
             raise ValueError('budget_exhausted')
+        inherited = (parent or prepared or {}).get('thinking_strategy')
+        if not data.get('preflight') and inherited and inherited not in thinking_policy.EFFORTS:
+            # An old checkpoint cannot silently change its control or its quote.
+            raise ValueError('thinking_unavailable')
         if not self.worker_lock.acquire(blocking=False):
             raise ValueError('task_running')
         if parent:
@@ -745,8 +1019,9 @@ class App:
             self.store.put('task', prepared)
         self.tasks[task['id']] = threading.Event()
         self.store.put('task', task)
+        started=self.public_task(task)
         threading.Thread(target=self.run, args=(task, dict(data)), daemon=True).start()
-        return self.public_task(task)
+        return started
 
     def run(self, task, data):
         usage = Usage(data, self.tasks[task['id']])
@@ -765,7 +1040,8 @@ class App:
         LOCAL.batch_size = 10 if data.get('preflight') else data['batch_size']
         LOCAL.batch = None
         LOCAL.attempt = None
-        LOCAL.session=requests.Session()
+        LOCAL.session_pool = self.sessions
+        LOCAL.session_scope = tuple(data.get(k) for k in ('protocol', 'configuration_id', 'local_id', 'connection_id', 'via_proxy'))
         log=TaskLog(self.store.root,task['id'],secrets=[data.get('api_key'),(data.get('contrast') or {}).get('api_key'),self.relay.token if data.get('via_proxy') and self.relay else None]);LOCAL.diagnostics=log
         usage.diagnostics=log
         log.emit('task_start',phase=task['kind'],model=data['model'],protocol=data['protocol'],endpoint_host=urlsplit(data['base_url']).hostname,transport=data.get('transport') or 'api',batch_size=LOCAL.batch_size,concurrency=data.get('concurrency',1))
@@ -800,36 +1076,19 @@ class App:
             if data.get('via_proxy'):
                 if not self.relay:
                     raise ValueError('proxy_not_running')
-                data = dict(data, base_url=self.relay.base, api_key=self.relay.token)
+                # The loopback listener explicitly serves /v1, independent of the provider URL.
+                data = dict(data, base_url=self.relay.base + '/v1', api_key=self.relay.token)
             if data.get('transport')=='codex-account':
                 from codex_jobs import run_account
                 run_account(self,task,data,usage,progress)
             elif data.get('preflight'):
-                # Revalidate suppression for this endpoint/credential. One real
-                # reference batch supplies the estimate; it is not an audit result.
-                key = (endpoint_url(data['base_url'], data['protocol']), data['protocol'], data['model'])
-                kbf.THINKING_STRATEGY_CACHE.pop((*key,'audit-response-v2'), None)
-                self.strategy(data)
-                before = usage.public(data)
-                missing_before = usage.missing_usage_events
-                LOCAL.stage = 'preflight_sample'
-                sample = dict(self.store.reference(ref_id))
-                sample['probes'] = [p for _, p in batches(sample['probes'])[0]]
-                vals = self.collect(sample, data, task, usage)
-                if sum(v is not None for v in vals) < len(vals)*.5:
-                    raise ValueError('calibration_insufficient')
-                after = usage.public(data)
-                task['sample_probe_count'] = len(sample['probes'])
-                task['sample_usage'] = {key:after[key]-before[key] for key in ('requests','reported_tokens','input_tokens','output_tokens')}
-                task['sample_usage']['unknown_usage'] = usage.missing_usage_events != missing_before
-                task['sample_usage']['scope'] = 'sample-only-v1'
+                self.preflight(task,data,usage)
             elif task['kind'] == 'check':
                 from protocols import build_request
                 headers, payload, extract, _, _ = build_request(data['protocol'], data['model'], '',
                     'Reply with OK.', 0, 64, data['api_key'], None)
-                if urlsplit(data['base_url']).hostname=='api.deepseek.com':
-                    if data['protocol']=='openai-responses':payload['reasoning']={'effort':'none'}
-                    else:payload['thinking']={'type':'disabled'}
+                task['thinking_strategy']=self.preflight_candidates(data)[0]
+                thinking_policy.apply_control(task['thinking_strategy'],data,payload)
                 response = kbf.requests.post(endpoint_url(data['base_url'], data['protocol']), headers=headers, json=payload)
                 if response.status_code >= 300:
                     raise ValueError('authentication_failed' if response.status_code in (401, 403) else 'upstream_error')
@@ -899,11 +1158,18 @@ class App:
                     report = self.store.evaluate(ref_id, vals, environment('api', data), data.get('calibration'),
                         'proxy' if data.get('via_proxy') else 'api', usage=usage.public(data),
                         connection_info={'declared_model': data['model'], 'endpoint_host': provenance['endpoint_host'],
-                            'thinking_strategy':task.get('thinking_strategy')})
+                            'thinking_strategy':task.get('thinking_strategy'),
+                            'requested_effort':thinking_policy.EFFORTS.get(task.get('thinking_strategy')),
+                            'thinking_evidence':task.get('thinking_evidence'),
+                            'sampling_temperature':None if thinking_policy.omit_temperature(task['thinking_strategy'],data) else 0})
                     task['report'] = report['id']
+            usage.check_forecast()
             task['status'] = 'complete'
         except TaskStop as exc:
             task['status'] = str(exc)
+            if task['status'] == 'thinking_limit':
+                task['thinking_evidence'] = 'detected'
+                log.emit('audit_paused', phase=task.get('phase'), reason='thinking_limit')
         except requests.RequestException:
             task['status'] = 'connection_failed'
             usage.mark_unknown()
@@ -933,7 +1199,8 @@ class App:
                     pass
             task['usage'] = usage.public(data)
             previous=task.get('connection_result',{'state':'not_checked'})
-            if task['status'] in ('connection_failed','authentication_failed','upstream_error','rate_limited','protocol_incompatible'):
+            if task['status'] in ('connection_failed','authentication_failed','upstream_error','rate_limited',
+                                  'protocol_incompatible','endpoint_not_found','endpoint_method_not_allowed'):
                 task['connection_result']={'state':'failed','reason':task['status'],'previously_usable':previous['state']=='usable','checked_at':now()}
             elif previous['state']=='not_checked' and usage.requests:
                 task['connection_result']={'state':'unverified'}
@@ -941,10 +1208,12 @@ class App:
                 saved=self.store.get('report',task['report'])
                 saved['connection_result']=task['connection_result']
                 self.store.put('report',saved)
+            self.native.finish(keep=bool(data.get('preflight') and task['status']=='complete'
+                                        and data.get('transport')=='codex-account'))
             task['finished']=now();task['timing']=log.summary()
             log.emit('task_end',status=task['status'],elapsed_ms=task['timing']['elapsed_ms'])
             self.store.put('task', task)
-            LOCAL.session.close();LOCAL.session=None;LOCAL.diagnostics=None
+            LOCAL.session_pool=None;LOCAL.session_scope=None;LOCAL.diagnostics=None
             self.tasks.pop(task['id'], None)
             LOCAL.usage = None
             LOCAL.progress = None
@@ -963,7 +1232,7 @@ class App:
             if action == 'history_export': return history_export(self, data)
             return logs_export(self, data)
         if action in ('estimate','start'):
-            data={k:v for k,v in data.items() if k not in ('transport','_codex_home')}
+            data={k:v for k,v in data.items() if k!='transport' and not k.startswith('_')}
         if action == 'task_log_export':
             task=self.store.get('task',data['id'])
             ids=[]; current=task; seen=set()
@@ -979,7 +1248,7 @@ class App:
                     for line in path.read_text().splitlines():
                         try:events.append(dict(json.loads(line),task_id=identifier))
                         except ValueError:pass
-            return {'format':'modelmonitor-timing-v1','task':{k:task.get(k) for k in ('id','created','finished','kind','status','preflight','reference','connection','failure_detail','alignment_hint_count','answer_validation_profile')},'usage':self.public_task(task).get('usage'),'timing':task.get('timing'),'events':events,'available':bool(events)}
+            return {'format':'modelmonitor-timing-v1','task':{k:task.get(k) for k in ('id','created','finished','kind','status','preflight','reference','connection','thinking_strategy','thinking_evidence','failure_detail','alignment_hint_count','answer_validation_profile')},'usage':self.public_task(task).get('usage'),'timing':task.get('timing'),'events':events,'available':bool(events)}
         if action == 'local_add_manual':
             return self.local_connections.add_manual(data)
         if action == 'local_scan':
@@ -988,8 +1257,22 @@ class App:
             return self.local_connections.add_directory(data['directory'])
         if action in ('estimate','start') and data.get('local_id'):
             data=self.local_connections.resolve(data)
+        if action == 'task_progress':
+            # Poll only the IDs already displayed as running. Never enumerate
+            # accounts, parse config files, or probe CLI versions on this path.
+            ids=data.get('ids',[])
+            if not isinstance(ids,list) or len(ids)>32:raise ValueError('invalid_input')
+            return [self.public_task(self.store.get('task',str(i))) for i in ids]
+        if action == 'reference_sync':
+            return self.reference_sync.start(data.get('source',self.reference_sync.snapshot()['source']))
+        if action == 'reference_sync_status':
+            status = self.reference_sync.snapshot()
+            if status['status'] == 'complete' and data.get('include_catalog'):
+                # Refresh only the library. No client scans or credential access.
+                status.update(references=self.store.catalog(), reference_errors=list(self.store.reference_errors))
+            return status
         if action == 'bootstrap':
-            return {'references': self.store.catalog(), 'reference_errors':list(self.store.reference_errors), 'calibrations': self.calibrations(),
+            return {'reference_sync': self.reference_sync.snapshot(), 'references': self.store.catalog(), 'reference_errors':list(self.store.reference_errors), 'calibrations': self.calibrations(),
                     'reports': [self.public_report(r) for r in self.store.list('report')], 'tasks': [self.public_task(t) for t in self.store.list('task')],
                     'clients': self.recovery.inspect(), 'proxy': self.proxy_status(),
                     'local_connections':self.local_connections.scan(),
@@ -1108,8 +1391,14 @@ class App:
                 'client_request_success':bool(ordinary and ordinary['state']=='complete' and
                                              type(ordinary['status']) is int and 200 <= ordinary['status'] < 300)}
 
+    def release_workers(self):
+        self.reference_sync.closed.set()
+        self.probe_workers.shutdown(wait=False)
+        self.sessions.close()
+        self.native.close()
+
     def close(self):
-        for event in self.tasks.values():
+        for event in list(self.tasks.values()):
             event.set()
         # Allow native child processes to observe cancellation and exit before the engine exits.
         native_running=any(t.get('status')=='running' and t.get('confirmed_settings',{}).get('transport')=='codex-account' for t in self.store.list('task'))
@@ -1117,6 +1406,8 @@ class App:
         while native_running and self.worker_lock.locked() and time.monotonic()<deadline:
             time.sleep(.05)
         restored = self.recovery.restore()
+        if restored['restored']:
+            self.release_workers()
         if restored['restored'] and self.relay:
             self.relay.close()
             self.relay = None
@@ -1159,6 +1450,11 @@ def main():
         output.flush()
         if request and request.get('action') == 'shutdown' and response.get('result', {}).get('restored'):
             break
+    else:
+        # Electron closed its pipe unexpectedly. Never leave an idle CLI behind.
+        for event in list(app.tasks.values()):
+            event.set()
+        app.release_workers()
 
 
 if __name__ == '__main__':

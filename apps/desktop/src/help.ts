@@ -6,7 +6,7 @@ export const helpSections = {
     ],steps:['选择参考模型和版本，点击「复制完整题目」。','在目标聊天中发送题目，复制模型的回答。','将回答粘贴到输入框，点击「检查回答」，根据提示修正问题。','点击「检验」，查看匹配程度、错误率和 CP99 参考阈值。']},
     {id:'api',title:'API 检测',paragraphs:[
       '填写 API 连接信息，由程序自动发送题目、收集回答，并与所选参考进行比较。'
-    ],steps:['填写 API 地址、Key、模型标识和接口协议，或选择已保存连接；选择参考模型和版本。','在问号中设置请求和 Token 总预算；金额自动按 OpenRouter 价格预估。','点击左侧「预请求验证连接」，确认小额请求预算，验证连通性与 Thinking 抑制并采集用量。','在右侧核对后续 Audit 费用与剩余预算，点击「确认并执行 Audit」。完成后到历史记录查看或导出报告。']},
+    ],steps:['填写 API 地址、Key、模型标识和接口协议，或选择已保存连接；选择参考模型和版本。','在问号中设置请求和 Token 总预算；金额自动按 OpenRouter 价格预估。','点击「预请求验证连接」立即发送样本请求，优先关闭推理，必要时请求 Minimal 或 Low。预请求可能产生费用。','查看右侧的预估费用和剩余预算，点击「执行正式检测」立即开始。完成后可在历史记录中查看或导出报告。']},
     {id:'clients',title:'客户端接入',paragraphs:[
       '读取 Codex 或 Claude Code 当前连接，将模型请求临时转入本产品，检测后恢复原连接。当前支持 API Key 配置。',
       '界面分别显示配置是否已接管、是否收到客户端请求及最近请求状态。原来使用本地转发时，只补齐真实上游信息，原配置仍保留用于恢复。'
@@ -48,7 +48,7 @@ export const helpSections = {
     ],steps:['Choose a reference model and version, then click Copy all probes.','Send the probes in the target chat and copy the model’s replies.','Paste the replies into the input box, click Check answers, and fix any issues shown.','Click Evaluate to see matching degree, error rate and the CP99 reference threshold.']},
     {id:'api',title:'API test',paragraphs:[
       'Enter an API connection. The app sends probes, collects replies, and compares them with the selected reference.'
-    ],steps:['Enter the API URL, key, model identifier and protocol, or choose a saved connection; select a reference model and version.','Set request and token budgets in the question-mark panel. Costs use OpenRouter prices automatically.','Click Verify with preflight and approve the bounded requests to verify connectivity, thinking suppression and sample usage.','Review remaining Audit cost and budget, then Confirm and run Audit. Open History for details or report export.']},
+    ],steps:['Enter the API URL, key, model identifier and protocol, or choose a saved connection; select a reference model and version.','Set request and token budgets in the question-mark panel. Costs use OpenRouter prices automatically.','Click Verify with preflight to immediately send a sample and check connectivity. The app requests reasoning off where possible, then tries Minimal or Low. The sample may incur charges.','Review the estimate and remaining budget, then click Run full test to start immediately. Open History to view or export the report.']},
     {id:'clients',title:'Client access',paragraphs:[
       'Read the current Codex or Claude Code connection, route model requests through this app temporarily, then restore the original connection. API-key configurations are supported.',
       'Configuration takeover, observed client requests and latest request status are shown separately. If the original uses a local relay, supply the real upstream while retaining original settings for restoration.'

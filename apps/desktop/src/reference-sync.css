@@ -1,0 +1,23 @@
+.reference-toolbar { flex-wrap:wrap; gap:12px; margin-bottom:12px; }
+.reference-toolbar .help-search { flex:1 1 194px; min-width:140px; max-width:345px; }
+.reference-toolbar .library-search { flex:1; min-width:0; }
+.reference-toolbar .actions button { flex:none; white-space:nowrap; min-height:42px; }
+.reference-toolbar .actions .library-refresh { min-width:42px; }
+.reference-toolbar .actions { flex-wrap:wrap; gap:8px; }
+.reference-toolbar .library-refresh { font-size:18px; padding:7px 13px; }
+#github-update { display:inline-flex; align-items:center; gap:7px; }
+.sync-summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 16px; }
+.sync-summary > span:first-child { white-space:nowrap; }
+.sync-summary #github-progress { color:var(--accent); }
+.sync-summary .sync-error { color:var(--warn, var(--text)) !important; }
+.sync-summary #github-progress:empty { display:none; }
+.sync-summary .sync-source { margin:0 0 0 auto; border:0; padding:0; min-width:0; }
+.sync-summary .sync-source[open] { flex-basis:100%; }
+.sync-source summary { color:var(--muted); cursor:pointer; text-align:right; overflow-wrap:anywhere; }
+.sync-edit { margin-top:10px; padding:14px; background:var(--panel); border:1px solid var(--line); border-radius:10px; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; align-items:end; }
+.sync-edit small { grid-column:1/-1; font-size:12px; }
+.sync-edit input { font-size:13px; }
+@media (max-width:940px) {
+  .reference-toolbar .help-search { flex-basis:100%; max-width:none; }
+  .reference-toolbar .actions button { padding:9px 11px; font-size:12px; }
+}

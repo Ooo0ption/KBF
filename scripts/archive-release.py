@@ -1,4 +1,5 @@
 """Create a clean distribution, never archive the workspace or application data."""
+from datetime import date
 import hashlib,json,os,platform,shutil,subprocess,tempfile,zipfile,plistlib
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
@@ -53,7 +54,7 @@ try:
         dmg=output/'ModelMonitor-mac-arm64.dmg'
         subprocess.run(['/usr/bin/hdiutil','create','-volname',f'ModelMonitor {version}','-srcfolder',str(content),'-ov','-format','UDZO',str(dmg)],check=True)
     shutil.copy2(acceptance,output/'verification.json')
-    manifest={'product':'ModelMonitor','version':version,'date':'2026-12-06','platform':'macOS','architecture':'arm64','minimum_macos':info['LSMinimumSystemVersion'],'signature':'ad-hoc','apple_notarized':False,'real_model_requests_during_release_tests':0,'bundled_references':len(ref_files),'reference_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in ref_files},'artifacts':{p.name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in output.iterdir() if p.suffix in ('.zip','.dmg')}}
+    manifest={'product':'ModelMonitor','version':version,'date':date.today().isoformat(),'platform':'macOS','architecture':'arm64','minimum_macos':info['LSMinimumSystemVersion'],'signature':'ad-hoc','apple_notarized':False,'real_model_requests_during_release_tests':0,'bundled_references':len(ref_files),'reference_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in ref_files},'artifacts':{p.name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in output.iterdir() if p.suffix in ('.zip','.dmg')}}
     manifest['build_tools']={'node':subprocess.check_output(['node','--version'],text=True).strip(),'python':platform.python_version(),'electron':json.loads((root/'node_modules/electron/package.json').read_text())['version'],'electron_builder':json.loads((root/'node_modules/electron-builder/package.json').read_text())['version']}
     source_files=[p for folder in ('apps','engines','resources') for p in (root/folder).rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc','.pyo')]
     source_files += [root/name for name in ('package.json','package-lock.json','tsconfig.json','vite.config.ts')]

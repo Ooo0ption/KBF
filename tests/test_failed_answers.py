@@ -44,7 +44,7 @@ class FailedAnswerTests(unittest.TestCase):
   probes=[{'domain':'chemistry_bp','name':'fixture','cloze_consensus':10}]
   app=SimpleNamespace(store=SimpleNamespace(reference=lambda _:dict(probes=probes)),resume_state=lambda *_:([None],set()),checkpoint=lambda *_:None,
    local_connections=SimpleNamespace(resolve=lambda _:{'_codex_home':'/unused'}),codex_mock_upstream=None,failed_answer=App.failed_answer,validation_event=App.validation_event)
-  usage=SimpleNamespace(diagnostics=self.log,stage='audit',current_request=1,missing_usage_events=0,cancel=SimpleNamespace(is_set=lambda:False),public=lambda _:{})
+  usage=SimpleNamespace(check_forecast=lambda:None,diagnostics=self.log,stage='audit',current_request=1,missing_usage_events=0,cancel=SimpleNamespace(is_set=lambda:False),public=lambda _:{})
   task={};data={'reference':'fixture','batch_size':10,'model':'fixture'}
   with patch('codex_jobs.execute_batch',return_value=('(1) 10\n(1) 20',{})):
    with self.assertRaisesRegex(ValueError,'numbering_conflict'):run_account(app,task,data,usage,lambda _:None)
