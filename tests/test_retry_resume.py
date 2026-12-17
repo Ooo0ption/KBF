@@ -115,27 +115,20 @@ class RetryResumeTests(unittest.TestCase):
         self.assertEqual(self.calls,[])
     def test_default_budgets_and_explicit_overrides(self):
         from service import Usage
-        self.assertEqual(Usage({}).limit_tokens,500000)
-        self.assertEqual(Usage({'transport':'codex-account'}).limit_tokens,1000000)
+        self.assertIsNone(Usage({}).limit_tokens)
+        self.assertIsNone(Usage({'transport':'codex-account'}).limit_tokens)
         self.assertEqual(Usage({'token_limit':12345}).limit_tokens,12345)
-        self.assertEqual(Usage({}).limit_requests,100)
-    def test_old_token_budget_can_resume_with_new_default(self):
-        original=Session.post
-        def expensive(session,url,**kwargs):
-            response=original(session,url,**kwargs)
-            response.payload['usage']={'prompt_tokens':6000,'completion_tokens':10}
-            return response
-        with patch.object(Session,'post',new=expensive):
-            first=self.finish({**self.data,'token_limit':100000})
-            self.assertEqual(first['status'],'budget_exhausted');self.assertGreater(first['done'],0);self.assertLess(first['done'],21)
-            old_calls=len(self.calls);self.calls=[]
-            resumed={**self.data,'resume_from':first['id']};resumed.pop('token_limit')
-            task=self.finish(resumed)
-        self.assertEqual(task['status'],'complete',task)
-        self.assertEqual(task['usage']['token_limit'],500000)
-        self.assertEqual(len(self.calls),21-first['done'])
-        self.assertEqual(task['usage']['requests'],old_calls+len(self.calls))
-        self.assertGreater(task['usage']['reported_tokens'],100000)
+        self.assertIsNone(Usage({}).limit_requests)
+    def test_resume_cannot_drop_an_explicit_user_limit(self):
+        data={**self.data,'token_limit':1}
+        first=self.finish(data)
+        self.assertEqual(first['status'],'budget_exhausted')
+        resumed={**data,'resume_from':first['id']}
+        resumed.pop('token_limit')
+        with self.assertRaisesRegex(ValueError,'resume_changed'):
+            self.app.estimate(resumed)
+        self.assertFalse(self.calls)
+
     def test_retries_obey_budget(self):
         self.effects=[429]*3
         task=self.finish({**self.data,'request_limit':2})
@@ -152,7 +145,7 @@ class RetryResumeTests(unittest.TestCase):
         self.assertEqual(prep['status'],'complete',prep);self.assertEqual(prep['sample_probe_count'],10)
         e=self.app.estimate({**self.data,'preparation_id':prep['id']})
         self.assertEqual(e['minimum_requests'],21)
-        self.assertEqual(e['projected_audit_tokens'],840)
+        self.assertEqual(e['projected_audit_tokens'],830)
         self.assertEqual(self.calls[0]['max_tokens'],900)
 
 if __name__=='__main__':unittest.main()

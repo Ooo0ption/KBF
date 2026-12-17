@@ -108,7 +108,7 @@ class NativeWorker:
 
     def _thread(self, nonce, cancel):
         if not self.serial:
-            self._call('initialize', {'clientInfo': {'name': 'modelmonitor', 'version': '0.0.5'}}, cancel)
+            self._call('initialize', {'clientInfo': {'name': 'modelmonitor', 'version': '0.0.6'}}, cancel)
             self._send({'method': 'initialized', 'params': {}})
         info = self._call('thread/start', {
             'model': self.model, 'modelProvider': 'modelmonitor_account', 'ephemeral': True,

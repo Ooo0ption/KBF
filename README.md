@@ -4,7 +4,7 @@
 
 ModelMonitor is a local desktop app for comparing model responses against reference probes. It provides local connection discovery, direct API tests, copy-and-paste tests, a reference library, history, and diagnostic exports. The interface supports English and Chinese, with day and night themes.
 
-**Current version:** 0.0.5
+**Current version:** 0.0.6
 
 **Supported release:** macOS 13 or later, Apple Silicon (arm64)
 
@@ -40,11 +40,11 @@ All costs are estimates based on the corresponding OpenRouter model price. They 
 
 Bundled references ship with the app. User references, history, and logs are stored in the application data directory and survive app upgrades. The client takeover page is currently hidden; the underlying takeover and restore functionality remains available in the code. A local connection test is not continuous monitoring of all client traffic.
 
-Default full-test limits are **100 requests and 500,000 tokens**. Codex official-account tests retain a **1,000,000-token** default. Preflight and audit usage count toward the total; preflight retains its separate smaller cap. You can adjust these limits in the test budget settings. Changing these limits does not increase a confirmed audit estimate. A resumed task keeps the original spending cap, completed batches and previous usage.
+Full tests have no default total request or token limit. Leave the optional fields blank to run all batches, or set a limit in the test settings. User limits include preflight, retries and resumed work. Preflight keeps its own small sample limit.
 
 API batches share up to **90 output tokens per question**. One question allows 90 output tokens and ten allow 900. Preflight attempts share one sample's output allowance. A truncated answer stops the test without an automatic retry. If reasoning consumes the allowance, the app pauses. You can still use conversation testing.
 
-The preflight charge is separate from the estimated audit cap. Each audit request, including a retry, reserves room in the original estimate before it is sent. Reservations cover the largest input observed so far and the requested output limit. Longer API prompts also reserve one token for each additional UTF-8 byte over the sample length when this raises the input estimate. Near the cap the app waits for pending usage, reduces the API output limit or stops. Native Codex controls its own output, so the app reserves a sample per request. Unknown prices use the displayed token limit. If the sample usage cannot be verified, the app blocks the audit.
+The forecast is for planning only. Actual usage and cost can exceed the estimate. A missing price or missing usage is shown as unknown. The app does not stop an audit, reduce output or block a retry because of a forecast. If an older version paused at its estimate, select **Resume** in the task list to finish only the remaining batches with the original connection and reference.
 
 The app uses OpenRouter text rates for estimates. A provider may apply different rates, add hidden input or exceed its requested output limit. A request already in flight can consume more than reserved. Use a provider-enforced spending limit for a binding billing cap.
 
@@ -52,7 +52,7 @@ The app uses OpenRouter text rates for estimates. A provider may apply different
 
 For API connections, a successful first sample checks the endpoint, inspects Thinking metadata, and estimates usage in one model request. An incompatible parameter, reasoning after a request to disable it, a malformed answer, or a temporary network failure may require more attempts. Preflight usage counts toward the task budget. A full audit uses fresh answers and can run two batches at a time. Native Codex account tests remain sequential.
 
-For local API connections and API tests, ModelMonitor requests reasoning off where available, then tries Minimal or Low as supported. Models known to require reasoning, including Claude Opus 5.5, start at Low. A complete, metered sample may contain reasoning at Minimal or Low. The audit and any resumed batches keep the accepted setting and the original cap. The app stops if the endpoint rejects all supported controls. Task details distinguish the requested effort from evidence returned by the provider. A gateway may ignore a request or omit reasoning usage.
+For local API connections and API tests, ModelMonitor requests reasoning off where available, then tries Minimal or Low as supported. Models known to require reasoning, including Claude Opus 5.5, start at Low. A complete, metered sample may contain reasoning at Minimal or Low. The audit and any resumed batches keep the accepted setting and any limits you set. The app stops if the endpoint rejects all supported controls. Task details distinguish the requested effort from evidence returned by the provider. A gateway may ignore a request or omit reasoning usage.
 
 With a compatible Codex CLI, ModelMonitor starts a private worker and gives each batch a new temporary conversation. A successful preflight can keep that worker available for up to two minutes. The worker exits after an audit, a cancellation, a failure, or an account change. If the CLI cannot start the private worker, the app can use a separate CLI invocation for each batch.
 

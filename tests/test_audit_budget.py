@@ -1,4 +1,4 @@
-"""The displayed audit allowance must survive concurrency, retries and resume."""
+"""Forecasts are advisory. Only explicit user limits can stop a full audit."""
 import sys
 import tempfile
 import threading
@@ -9,97 +9,76 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'engines/kbf'))
-from audit_budget import make_budget, remaining
+from audit_budget import audit_estimate
 from core import environment
 from service import App, Usage, TaskStop
 
 
-def plan(n=2, *, inputs=100, outputs=20, prices=(4,20)):
-    return make_budget(dict(unknown_usage=False, input_tokens=inputs, output_tokens=outputs,
-                            reported_tokens=inputs+outputs), n, prices)
+class EstimateTests(unittest.TestCase):
+    def test_last_three_after_legacy_pause(self):
+        legacy = dict(sample_input=280, sample_output=84, limit_tokens=25116, used_tokens=24629,
+                      peak_input=521, limit_cost=96600000000, used_cost=81674000000)
+        e = audit_estimate(None, {'usage': {'audit_budget':legacy}}, 1, 3, (2, 10))
+        self.assertEqual(e['tokens'], 306)
+        self.assertAlmostEqual(e['cost'], .00082)
+        u = Usage({'kind':'audit', '_audit_budget':legacy})
+        for key in ('max_tokens','max_output_tokens','max_completion_tokens'):
+            body = {key:270, 'messages':[{'content':'x'*733}]}
+            u.admit(body)
+            self.assertEqual(body[key], 270)
+            u.record({'usage':{'input_tokens':521, 'output_tokens':84}})
+        self.assertEqual(u.requests,3)
+        self.assertEqual(u.reported,1815)
 
+    def test_legacy_forecast_is_never_a_gate_even_if_empty_or_unpriced(self):
+        for priced in (False, True):
+            u = Usage({'_audit_budget':dict(priced=priced,limit_cost=0,limit_tokens=0)})
+            for _ in range(105):
+                body={'max_tokens':900}
+                u.admit(body)
+                self.assertEqual(body['max_tokens'],900)
+                u.record({'usage':dict(input_tokens=10000,output_tokens=70)})
+            self.assertEqual(u.requests,105)
+            self.assertEqual(u.reported,105*10070)
 
-def meter(usage, inp, out, admission=None):
-    usage.record({'usage':{'input_tokens':inp,'output_tokens':out}},admission=admission)
-
-
-class BudgetTests(unittest.TestCase):
-    def test_cost_limits_output_before_the_token_cap(self):
-        u = Usage({'_audit_budget':plan()})
-        request = {'max_tokens':900}
-        u.admit(request)
-        self.assertEqual(request['max_tokens'],60)  # 2 x $0.0008 minus 100 input tokens
-        self.assertGreater(remaining(u.forecast.plan)[0],0)
-        self.assertEqual(remaining(u.forecast.plan)[1],0)
-        meter(u,100,20)
-        request = {'max_output_tokens':900}
-        u.admit(request)
-        self.assertEqual(request['max_output_tokens'],20)
-        meter(u,100,20)
-        self.assertEqual(remaining(u.forecast.plan),(0,0))
-        with self.assertRaisesRegex(TaskStop,'forecast_limit'):
-            u.admit({'max_tokens':900})
-        self.assertEqual(u.requests,2)
-
-    def test_longer_prompt_is_budgeted_before_sending(self):
-        for key in ('messages', 'input'):
-            u=Usage({'_audit_budget':dict(plan(),sample_prompt_bytes=30)})
-            with self.assertRaisesRegex(TaskStop,'forecast_limit'):
-                u.admit({key:[{'role':'user','content':'长'*60}], 'max_tokens':90})
-            self.assertEqual(u.requests,0)
-            self.assertEqual(remaining(u.forecast.plan),(240,.0016))
-
-    def test_token_only_plan_works_without_implying_free_usage(self):
-        u=Usage({'_audit_budget':plan(1,prices=(None,None))})
-        request={'max_tokens':90}
-        u.admit(request)
-        self.assertEqual(request['max_tokens'],20)
-        self.assertEqual(remaining(u.forecast.plan),(0,None))
-
-    def test_unknown_usage_keeps_reservation_and_freezes_new_calls(self):
-        u=Usage({'_audit_budget':plan(20)})
-        u.admit({'max_tokens':90})
-        held=remaining(u.forecast.plan)
-        u.record({})
-        self.assertEqual(remaining(u.forecast.plan),held)
-        with self.assertRaisesRegex(TaskStop,'forecast_unknown'):u.admit({'max_tokens':90})
-
-    def test_inflight_reservations_survive_interruption(self):
-        u=Usage({'_audit_budget':plan(1)})
-        u.admit({'max_tokens':90})
-        saved=u.public({})['audit_budget']
-        resumed=Usage({'_audit_budget':saved})
-        with self.assertRaisesRegex(TaskStop,'forecast_limit'):resumed.admit({'max_tokens':90})
-        self.assertEqual(resumed.requests,0)
-
-    def test_parallel_peer_waits_for_settlement(self):
-        u=Usage({'_audit_budget':plan()})
+    def test_inflight_work_does_not_wait_for_an_estimate(self):
+        u=Usage({'_audit_budget':{'limit_tokens':1}})
         first=u.admit({'max_tokens':900})
-        started,done=threading.Event(),threading.Event()
-        request={'max_tokens':900}
+        done=threading.Event()
         def peer():
-            started.set()
-            u.admit(request)
-            meter(u,100,20)
+            u.admit({'max_tokens':900})
+            u.record({'usage':dict(input_tokens=300,output_tokens=50)})
             done.set()
         t=threading.Thread(target=peer,daemon=True)
         t.start()
-        self.assertTrue(started.wait(1))
-        self.assertFalse(done.wait(.05))
-        self.assertEqual(u.requests,1)
-        meter(u,100,20,first)
+        self.assertTrue(done.wait(2))
+        u.record({'usage':dict(input_tokens=400,output_tokens=20)},admission=first)
         t.join(2)
-        self.assertTrue(done.is_set())
-        self.assertEqual(request['max_tokens'],20)
-        self.assertEqual(remaining(u.forecast.plan),(0,0))
+        self.assertEqual(u.reported,770)
+        self.assertEqual(u.estimated,770)
 
-    def test_unexpected_provider_overrun_is_counted_and_stops_further_calls(self):
-        u=Usage({'_audit_budget':plan(1)})
-        u.admit({'max_tokens':90})
-        meter(u,100,92)
-        self.assertEqual(u.reported,192)
-        with self.assertRaisesRegex(TaskStop,'forecast_limit'):u.check_forecast()
-        with self.assertRaisesRegex(TaskStop,'forecast_limit'):u.admit({'max_tokens':90})
+    def test_user_limits_still_apply_to_unmetered_usage(self):
+        u=Usage({'request_limit':1})
+        u.admit({'max_tokens':900})
+        u.record({})
+        self.assertIsNone(u.public({'input_price':2,'output_price':10})['estimated_cost'])
+        with self.assertRaisesRegex(TaskStop,'budget_exhausted'):
+            u.admit({'max_tokens':90})
+        u=Usage({'token_limit':10})
+        with self.assertRaisesRegex(TaskStop,'budget_exhausted'):
+            u.admit({'max_tokens':90})
+
+    def test_missing_estimate_and_malformed_totals_are_unknown(self):
+        self.assertIsNone(audit_estimate(None,None,10,100,[1,2]))
+        for total in (None,1,1001):
+            sample=dict(input_tokens=100,output_tokens=20,reported_tokens=total,unknown_usage=False)
+            self.assertIsNone(audit_estimate({'sample_usage':sample},None,10,100,[1,2]))
+
+    def test_price_changes_recalculate_remaining_work_without_repricing_a_limit(self):
+        prev={'confirmed_settings':dict(audit_estimate=dict(sample_input=50,sample_output=20,sample_size=10))}
+        self.assertAlmostEqual(audit_estimate(None,prev,1,10,(2,10))['cost'],.0003)
+        self.assertAlmostEqual(audit_estimate(None,prev,1,10,(2,20))['cost'],.0005)
+        self.assertIsNone(audit_estimate(None,prev,1,10,(2,None))['cost'])
 
 
 class BudgetFlowTests(unittest.TestCase):
@@ -145,7 +124,7 @@ class BudgetFlowTests(unittest.TestCase):
         d={**self.opts,**overrides}
         e=self.app.estimate(d)
         task=self.app.start({**d,'consent':True,'confirmation':e['confirmation']})
-        deadline=time.monotonic()+4
+        deadline=time.monotonic()+12
         while self.app.worker_lock.locked() and time.monotonic()<deadline:time.sleep(.01)
         self.assertFalse(self.app.worker_lock.locked())
         return self.app.store.get('task',task['id'])
@@ -153,27 +132,58 @@ class BudgetFlowTests(unittest.TestCase):
     def prepare(self):
         return self.run_task(kind='check',preflight=True)
 
-    def test_paid_format_retry_consumes_quote_and_cannot_expand_it(self):
-        self.replies=[self.response(),self.response('(1) 10\n(1) 11'),self.response()]
+    def test_paid_format_retry_can_exceed_forecast(self):
+        self.replies=[self.response(),self.response('(1) 10\n(1) 11'),self.response(),self.response()]
         prep=self.prepare()
         task=self.run_task(preparation_id=prep['id'])
-        self.assertEqual(self.caps,[900,60,20])
-        self.assertEqual(task['status'],'forecast_limit')
-        self.assertEqual(task['usage']['requests'],3)
-        self.assertEqual(task['usage']['estimated_cost'],.0024)
-        self.assertEqual(remaining(task['usage']['audit_budget']),(0,0))
+        self.assertEqual(self.caps,[900]*4)
+        self.assertEqual(task['status'],'complete')
+        self.assertEqual(task['usage']['requests'],4)
+        self.assertEqual(task['usage']['estimated_cost'],.0032)
+        self.assertEqual(task['confirmed_settings']['audit_estimate']['cost'],.0016)
         self.assertFalse(self.app.public_task(task)['resumable'])
 
-    def test_missing_sample_stops_before_audit(self):
-        self.replies=[self.response(output=None)]
+    def test_missing_sample_is_unknown_and_does_not_block(self):
+        self.replies=[self.response(output=None),self.response(),self.response()]
         prep=self.prepare()
-        d={**self.opts,'preparation_id':prep['id']}
-        e=self.app.estimate(d)
-        self.assertFalse(e['budget_sufficient'])
-        self.assertEqual(e['pause_reason'],'forecast_unknown')
-        with self.assertRaisesRegex(ValueError,'forecast_unknown'):
-            self.run_task(preparation_id=prep['id'])
-        self.assertEqual(self.caps,[900])
+        e=self.app.estimate({**self.opts,'preparation_id':prep['id']})
+        self.assertTrue(e['budget_sufficient'])
+        self.assertIsNone(e['projected_audit_tokens'])
+        self.assertIsNone(e['pause_reason'])
+        task=self.run_task(preparation_id=prep['id'])
+        self.assertEqual(task['status'],'complete')
+        self.assertIsNone(task['usage']['estimated_cost'])
+        self.assertEqual(self.caps,[900]*3)
+
+    def test_old_forecast_pause_resumes_only_unfinished_batch(self):
+        self.opts.update(task_origin='local')
+        task=self.run_task_with_partial_checkpoint()
+        for status in ('forecast_limit','forecast_unknown','forecast_changed'):
+            self.assertTrue(self.app.public_task(dict(task,status=status))['resumable'])
+        self.replies=[self.response(output=100)]
+        resumed=self.run_task(resume_from=task['id'])
+        self.assertEqual(resumed['status'],'complete',resumed)
+        self.assertEqual(resumed['done'],2)
+        self.assertEqual(resumed['usage']['requests'],3)
+        self.assertEqual(self.caps,[900,900])
+        self.assertIn('item-10',self.bodies[-1]['messages'][-1]['content'])
+        self.assertNotIn('item-00',self.bodies[-1]['messages'][-1]['content'])
+        self.assertEqual(self.app.store.get('partial',resumed['id'])['values'][:10],[11]*10)
+        self.assertFalse(self.app.public_task(self.app.store.get('task',task['id']))['resumable'])
+        with self.assertRaisesRegex(ValueError,'resume_changed'):
+            self.run_task(resume_from=task['id'])
+
+    def run_task_with_partial_checkpoint(self):
+        self.replies=[self.response()]
+        pre=self.prepare()
+        plan=dict(limit_tokens=100,used_tokens=100,limit_cost=1,used_cost=1,sample_input=100,sample_output=20)
+        task=dict(pre,id='old-test',status='forecast_limit',kind='audit',preflight=False,
+                  resume_binding=pre['preparation_binding'],done=1,total=2,
+                  confirmed_settings=dict(pre['confirmed_settings'],kind='audit',audit_budget=plan),
+                  usage=dict(pre['usage'],requests=2,audit_budget=plan))
+        self.app.store.put('task',task)
+        self.app.store.put('partial',dict(id=task['id'],values=[11]*10+[None]*10,completed=list(range(10))))
+        return task
 
     def test_malformed_sample_does_not_multiply_retry_cost(self):
         self.replies=[self.response('(1) 10\n(1) 11'),self.response()]
@@ -206,7 +216,7 @@ class BudgetFlowTests(unittest.TestCase):
         self.assertEqual(task['status'],'complete',task)
         self.assertEqual(task['thinking_evidence'],'detected')
         self.assertEqual(task['usage']['requests'],3)
-        self.assertEqual(remaining(task['usage']['audit_budget'])[0],0)
+        self.assertEqual(self.caps,[900]*3)
         self.assertEqual(self.caps[0],900)
         for body in self.bodies:
             self.assertEqual(body['thinking'],{'type':'adaptive'})
@@ -216,17 +226,18 @@ class BudgetFlowTests(unittest.TestCase):
         self.assertEqual(log['task']['thinking_strategy'],'adaptive_low')
         self.assertEqual(log['task']['thinking_evidence'],'detected')
 
-    def test_low_resume_does_not_reprobe_or_replace_a_truncated_answer(self):
+    def test_low_resume_does_not_reprobe_or_use_sample_as_cap(self):
         self.opts.update(model='anthropic/claude-opus-5.5')
-        self.replies=[self.response(thinking=True), self.response('(',thinking=True,stop='max_tokens')]
+        self.replies=[self.response(thinking=True), self.response('(',thinking=True,stop='max_tokens'),self.response(thinking=True)]
         prep=self.prepare()
         t=self.run_task(preparation_id=prep['id'])
         self.assertEqual(t['status'],'thinking_limit')
-        self.assertEqual(self.caps,[900,60])
-        self.replies=[self.response(thinking=True)]
+        pending=2-t['done']
+        self.replies=[self.response(output=142,thinking=True) for _ in range(pending)]
+        start=len(self.caps)
         resumed=self.run_task(resume_from=t['id'])
-        self.assertEqual(resumed['status'],'forecast_limit')
-        self.assertEqual(self.caps,[900,60,20])
+        self.assertEqual(resumed['status'],'complete')
+        self.assertEqual(self.caps[start:],[900]*pending)
         self.assertTrue(all(b['output_config']=={'effort':'low'} for b in self.bodies))
 
     def test_unsupported_low_never_tries_bare(self):
@@ -256,36 +267,34 @@ class BudgetFlowTests(unittest.TestCase):
         self.assertNotIn('sample_usage',t)
         self.assertEqual(self.caps,[900,900,880])
 
-    def test_thinking_truncation_stops_immediately_then_resume_keeps_original_cap(self):
-        self.replies=[self.response(),self.response('(',thinking=True,stop='max_tokens')]
+    def test_truncation_pauses_but_changed_price_can_resume_without_higher_user_limit(self):
+        self.replies=[self.response(),self.response('(',thinking=True,stop='max_tokens'),self.response()]
         prep=self.prepare()
         first=self.run_task(preparation_id=prep['id'])
         self.assertEqual(first['status'],'thinking_limit')
         self.assertTrue(self.app.public_task(first)['resumable'])
-        self.assertEqual(self.caps,[900,60])
         d={**self.opts,'resume_from':first['id']}
+        remaining=2-first['done']
         quote=self.app.estimate(d)
-        self.assertEqual(quote['projected_audit_cost'],.0008)
-        self.assertEqual(quote['projected_audit_tokens'],120)
+        self.assertAlmostEqual(quote['projected_audit_cost'],.0008*remaining)
+        self.assertEqual(quote['projected_audit_tokens'],120*remaining)
         with self.assertRaisesRegex(ValueError,'resume_changed'):
             self.app.estimate({**d,'token_limit':1000000})
         self.app.prices.snapshot['models']['test/model']['completion']='0.000010'
-        self.assertEqual(self.app.estimate(d)['pause_reason'],'forecast_changed')
-        self.app.prices.snapshot['models']['test/model']['completion']='0.000020'
-        self.replies=[self.response()]
-        second=self.run_task(resume_from=first['id'],audit_budget={'limit_tokens':999999})
-        self.assertEqual(second['status'],'forecast_limit')
-        self.assertEqual(self.caps,[900,60,20])
-        self.assertEqual(remaining(second['usage']['audit_budget']),(0,0))
+        self.assertIsNone(self.app.estimate(d)['pause_reason'])
+        self.replies=[self.response() for _ in range(remaining)]
+        second=self.run_task(resume_from=first['id'],audit_budget={'limit_tokens':0})
+        self.assertEqual(second['status'],'complete')
+        self.assertTrue(all(n==900 for n in self.caps))
 
-    def test_missing_usage_in_audit_halts_waiting_batch(self):
-        self.replies=[self.response(),self.response(output=None)]
+    def test_missing_usage_in_audit_does_not_halt_peer(self):
+        self.replies=[self.response(),self.response(output=None),self.response()]
         prep=self.prepare()
         task=self.run_task(preparation_id=prep['id'])
-        self.assertEqual(task['status'],'forecast_unknown')
-        self.assertEqual(self.caps,[900,60])
+        self.assertEqual(task['status'],'complete')
+        self.assertEqual(self.caps,[900]*3)
         self.assertTrue(task['usage']['unknown_usage'])
-
+        self.assertIsNone(task['usage']['estimated_cost'])
 
 if __name__=='__main__':
     unittest.main()

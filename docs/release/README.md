@@ -1,6 +1,6 @@
 # ModelMonitor for macOS
 
-**Version 0.0.5** · 2026-12-17
+**Version 0.0.6** · 2026-12-17
 
 Requirements: **macOS 13 or later on Apple Silicon (M-series chips)**
 
@@ -38,11 +38,11 @@ Using the ZIP instead of the DMG does not resolve this warning: macOS checks the
 
 The app supports English and Chinese, with day and night themes. The client takeover page is currently hidden. Unsupported authentication routes may remain unavailable for testing.
 
-Default full-test limits are **100 requests and 500,000 tokens**. Codex official-account tests retain a **1,000,000-token** default. Preflight and audit usage count toward the total; preflight retains its separate smaller cap. You can adjust these limits in the test budget settings. Changing these limits does not increase a confirmed audit estimate. A resumed task keeps the original spending cap, completed batches and previous usage.
+Full tests have no default total request or token limit. Leave the optional fields blank to run all batches, or set a limit in the test settings. User limits include preflight, retries and resumed work. Preflight keeps its own small sample limit.
 
 API batches share up to **90 output tokens per question**. One question allows 90 output tokens and ten allow 900. Preflight attempts share one sample's output allowance. A truncated answer stops the test without an automatic retry. If reasoning appears to consume the allowance, check whether the provider can disable Thinking or use conversation testing.
 
-The preflight charge is separate from the estimated audit cap. Each audit request, including a retry, reserves room in the original estimate before it is sent. Reservations cover the largest input observed so far and the requested output limit. Longer API prompts also reserve one token for each additional UTF-8 byte over the sample length when this raises the input estimate. Near the cap the app waits for pending usage, reduces the API output limit or stops. Native Codex controls its own output, so the app reserves a sample per request. Unknown prices use the displayed token limit. If the sample usage cannot be verified, the app blocks the audit.
+The forecast is for planning only. Actual usage and cost can exceed the estimate. A missing price or missing usage is shown as unknown. The app does not stop an audit, reduce output or block a retry because of a forecast. If an older version paused at its estimate, select **Resume** in the task list to finish only the remaining batches with the original connection and reference.
 
 The app uses OpenRouter text rates for estimates. A provider may apply different rates, add hidden input or exceed its requested output limit. A request already in flight can consume more than reserved. Use a provider-enforced spending limit for a binding billing cap.
 
@@ -138,6 +138,6 @@ If you encounter any bugs, please share your feedback and suggestions. Include t
 - `verification.json`: validation results and scope.
 - `SHA256SUMS.txt`: SHA-256 checksums for the files above.
 
-These files can be uploaded directly as GitHub Release assets. Backups, the uncompressed app, and build working files are excluded. The installer filenames stay the same across releases. The app and manifest identify version 0.0.5.
+These files can be uploaded directly as GitHub Release assets. Backups, the uncompressed app, and build working files are excluded. The installer filenames stay the same across releases. The app and manifest identify version 0.0.6.
 
 Publish the matching source to the [KBF desktop branch](https://github.com/Ooo0ption/KBF/tree/desktop). Tag that commit using the `desktop-vX.Y.Z` convention and publish the installers to [KBF Releases](https://github.com/Ooo0ption/KBF/releases).

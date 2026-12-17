@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.0.6 — 2026-12-17
+
+- Display preflight cost and token estimates for planning. Full tests can exceed them. Forecasts no longer reduce a batch's output or block the next request.
+- Leave request and token limits blank for an unrestricted full test. Explicit limits, preflight safeguards, retry limits and per-question output limits remain available.
+- Resume audits paused by earlier forecast checks. The app retains completed answers, records cumulative usage and requests only unfinished batches.
+- Show unknown costs when prices or usage are unavailable. A price change alone no longer blocks a resumed test.
+
 ## 0.0.5 — 2026-12-17
 
 - Choose **References → Update from GitHub** to retrieve new versions from the public KBF probe library. The app checks each download before adding it and keeps existing references and history. You can also choose a different public GitHub folder.

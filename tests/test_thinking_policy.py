@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'engines/kbf'))
-from audit_budget import make_budget, output_key
+from audit_budget import output_key
 from service import Usage
 from thinking_policy import EFFORTS, candidates, apply_control
 
@@ -65,7 +65,6 @@ class PolicyTests(unittest.TestCase):
                 preflight.sample_output_left=227
                 preflight.admit(body)
                 self.assertEqual(body[key],227)
-                plan=make_budget(dict(unknown_usage=False,input_tokens=100,output_tokens=20,reported_tokens=120),1,(4,20))
-                audit=Usage({'_audit_budget':plan})
+                audit=Usage({'_audit_budget':dict(limit_tokens=120,sample_output=20)})
                 audit.admit(body)
-                self.assertEqual(body[key],20)
+                self.assertEqual(body[key],227)

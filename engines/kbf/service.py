@@ -30,7 +30,7 @@ from diagnostics import TaskLog
 from transport_pool import SessionPool, transport_key
 from codex_worker import NativePool
 
-from audit_budget import AuditBudget, make_budget, remaining, charge, output_key
+from audit_budget import audit_estimate, output_key
 import thinking_policy
 
 
@@ -56,21 +56,36 @@ class Admission:
     request: int
 
 
+# Old estimates could stop otherwise valid work. Keep those checkpoints usable.
+RESUMABLE = frozenset((
+    'connection_failed', 'upstream_error', 'rate_limited', 'cancelled', 'interrupted',
+    'budget_exhausted', 'numbering_conflict', 'response_truncated', 'thinking_limit',
+    'forecast_limit', 'forecast_unknown', 'forecast_changed',
+))
+
+
+def task_limit(options, key, default, maximum):
+    value = options.get(key)
+    if value is None:
+        return default
+    if type(value) is not int or not 1 <= value <= maximum:
+        raise ValueError('invalid_budget')
+    return value
+
+
 class Usage:
     def __init__(self, options, event=None):
         self.lock=threading.RLock()
-        self.changed = threading.Condition(self.lock)
-        self.forecast = AuditBudget(options['_audit_budget']) if options.get('_audit_budget') else None
         self.sample_output_left = None
         self.last_sample = None
         self.saw_thinking = False
-        self.limited_reasoning = thinking_policy.limited(options.get("_verified_strategy"))
         self._request_state=threading.local()
         self.halt=threading.Event()
-        self.limit_requests = int(options.get('request_limit', 100))
-        self.limit_tokens = int(options.get('token_limit', 1000000 if options.get('transport')=='codex-account' else 500000))
-        if not 1 <= self.limit_requests <= 10000 or not 1 <= self.limit_tokens <= 10_000_000:
-            raise ValueError('invalid_budget')
+        # Full audits are finite probe sets. Only explicit user limits can
+        # interrupt them for spending. Maintenance has its own settings.
+        optional = options.get('kind', 'audit') == 'audit' or options.get('preflight')
+        self.limit_requests = task_limit(options, 'request_limit', None if optional else 100, 10000)
+        self.limit_tokens = task_limit(options, 'token_limit', None if optional else 500000, 10_000_000)
         self.requests = self.reported = self.estimated = 0
         self.input = self.output = 0
         self.unknown = False
@@ -105,23 +120,11 @@ class Usage:
             if self.sample_output_left <= 0:
                 raise TaskStop('thinking_limit' if self.saw_thinking else 'response_truncated')
             payload[key] = min(payload[key], self.sample_output_left)
-        if self.forecast:
-            # Near the cap, let an in-flight request settle before spending the
-            # balance. Its reservation may be much larger than actual usage.
-            while self.forecast.can_wait(payload):
-                self.changed.wait(.1)
-                if self.cancel.is_set():raise TaskStop('cancelled')
-                if self.halt.is_set():raise TaskStop('peer_failed')
         reserve = len(json.dumps(payload, ensure_ascii=False).encode()) + int(
             payload.get(output_key(payload), 2000))
-        if self.requests >= self.limit_requests or self.estimated + reserve > self.limit_tokens:
+        if ((self.limit_requests is not None and self.requests >= self.limit_requests) or
+                (self.limit_tokens is not None and self.estimated + reserve > self.limit_tokens)):
             raise TaskStop('budget_exhausted')
-        if self.forecast:
-            try:
-                self.forecast.reserve(self.requests+1, payload)
-            except TaskStop as exc:
-                self.log_budget_stop(str(exc))
-                raise
         self.requests += 1
         self._request_state.number=self.requests
         self.estimated += reserve  # Conservative reservation retained even when upstream omits usage.
@@ -134,24 +137,8 @@ class Usage:
     def mark_unknown(self, *, number=None, pause=False):
         if self.sample_output_left is not None and pause:
             self.sample_output_left = 0
-        if self.forecast:
-            self.forecast.unknown(self.current_request if number is None else number, pause=pause)
-            self.changed.notify_all()
         self.unknown = True
         self.missing_usage_events += 1
-
-    def log_budget_stop(self, reason):
-        log = getattr(self, 'diagnostics', None)
-        if log and self.forecast:
-            tokens, usd = remaining(self.forecast.plan)
-            log.emit('audit_paused', phase=self.stage, request=self.requests, reason=reason,
-                     remaining_tokens=tokens, remaining_usd=usd)
-
-    @usage_locked
-    def check_forecast(self):
-        if self.forecast and self.forecast.stop:
-            self.log_budget_stop(self.forecast.stop)
-            raise TaskStop(self.forecast.stop)
 
     @usage_locked
     def record(self, data, *, admission=None, successful=True, meta=None):
@@ -180,19 +167,11 @@ class Usage:
         if self.sample_output_left is not None:
             self.sample_output_left -= out
             self.last_sample = dict(input_tokens=inp, output_tokens=out, reported_tokens=actual)
-        if self.forecast:
-            self.forecast.settle(number, inp, out, actual)
-            if successful and meta:
-                # Stop waiting workers before releasing this request's hold.
-                over = out > (meta.get('output_limit') or out)
-                # Low/Minimal may vary per batch. The actual per-call limit and
-                # the cumulative token and cost reservations still apply.
-                unexpected = not self.limited_reasoning and out > self.forecast.plan['sample_output']
-                if meta['thinking_state']=='detected' and (meta['truncated'] or over or unexpected):
-                    self.forecast.stop = 'thinking_limit'
-                elif meta['truncated'] or over:
-                    self.halt.set()
-            self.changed.notify_all()
+        # An actual truncated reply is a protocol failure. Ordinary variations
+        # in output length relative to the preflight are expected.
+        if stage == 'audit' and successful and meta and (
+                meta['truncated'] or out > (meta.get('output_limit') or out)):
+            self.halt.set()
         self.estimated = max(self.reported,self.estimated-reserve+actual)
         self.pending_reserve = 0
 
@@ -203,8 +182,7 @@ class Usage:
         cost = None
         if a is not None and b is not None and not self.unknown and not self.prices_unknown:
             cost = (self.input * float(a) + self.output * float(b)) / 1_000_000
-        return {**({'audit_budget': dict(self.forecast.plan)} if self.forecast else {}),
-                'billing':'account-plan' if prices.get('transport')=='codex-account' else 'api', 'requests': self.requests, 'reported_tokens': self.reported,
+        return {'billing':'account-plan' if prices.get('transport')=='codex-account' else 'api', 'requests': self.requests, 'reported_tokens': self.reported,
                 'reserved_tokens': self.estimated, 'unknown_usage': self.unknown,
                 'request_limit':self.limit_requests,'token_limit':self.limit_tokens,
                 'input_tokens':self.input,'output_tokens':self.output,
@@ -427,8 +405,7 @@ class App:
         task = self.store.get('task', data['resume_from'])
         if (data.get('kind', 'audit') != 'audit' or data.get('preflight') or
                 task.get('kind') != 'audit' or task.get('preflight') or task.get('resumed_by') or
-                task.get('status') not in ('connection_failed','upstream_error','rate_limited','cancelled',
-                                          'interrupted','budget_exhausted','numbering_conflict','response_truncated','thinking_limit') or
+                task.get('status') not in RESUMABLE or
                 task.get('resume_binding') != self.preparation_binding(data) or
                 task.get('confirmed_settings', {}).get('method') != METHOD or
                 task.get('origin') != data.get('task_origin', 'api')):
@@ -474,7 +451,9 @@ class App:
         if effort:row['requested_effort']=effort
         row.pop('resume_binding', None)
         row.pop('preparation_binding', None)
-        row['resumable'] = bool(task.get('resume_binding') and task.get('confirmed_settings',{}).get('batch_size')==10 and not task.get('resumed_by') and task['status'] in ('connection_failed','upstream_error','rate_limited','cancelled','interrupted','budget_exhausted','numbering_conflict','response_truncated','thinking_limit'))
+        row['resumable'] = bool(task.get('resume_binding') and
+                                task.get('confirmed_settings', {}).get('batch_size') == 10 and
+                                not task.get('resumed_by') and task['status'] in RESUMABLE)
         config={**(task.get('confirmed_settings') or {}),'reference':task.get('reference')}
         if task.get('usage') and task['usage'].get('price_source')!='openrouter':
             config=self.priced(config);u=dict(task['usage']);a,b=config['input_price'],config['output_price']
@@ -493,62 +472,6 @@ class App:
             else:
                 row['usage']={**row['usage'],'estimated_cost':None,'price_source':'openrouter','price_basis':'unavailable','not_a_bill':True}
         return row
-
-    def audit_plan(self, data, prepared, parent, prices, sample_known):
-        """Bind a quote to the server-owned preflight and all its continuations."""
-        if data.get('kind', 'audit') != 'audit':
-            return None, None
-        native = data.get('transport') == 'codex-account'
-        previous = (parent or {}).get('usage') or {}
-        if parent:
-            settings = parent.get('confirmed_settings', {})
-            plan = previous.get('audit_budget') or settings.get('audit_budget')
-            if plan:
-                if prices != [settings.get('input_price'), settings.get('output_price')]:
-                    return None, 'forecast_changed'
-                return dict(plan), None
-            # Migrate existing desktop checkpoints using the original sample,
-            # original number of batches and cumulative metered usage.
-            tasks = {t['id']: t for t in self.store.list('task')}
-            original, seen = parent, set()
-            while original.get('resume_from'):
-                if original['id'] in seen or original['resume_from'] not in tasks:
-                    return None, 'forecast_unknown'
-                seen.add(original['id'])
-                original = tasks[original['resume_from']]
-            prepared = next((t for t in tasks.values() if t.get('preflight') and
-                             t.get('consumed_by') == original['id']), None)
-            if prepared:
-                old = original.get('confirmed_settings', {})
-                if prices != [old.get('input_price'), old.get('output_price')]:
-                    return None, 'forecast_changed'
-                sample_known = not (prepared.get('sample_usage') or {}).get('unknown_usage', True)
-        if not prepared:
-            if parent and (native or 'preflight_sample' in previous.get('stages', {})):
-                return None, 'forecast_unknown'
-            # Direct jobs without a preflight use the explicit request/token caps.
-            return None, None
-        sample = prepared.get('sample_usage') or {}
-        probes = self.store.reference(data['reference'])['probes']
-        groups = batches(probes, data['batch_size'])
-        count = len(groups)
-        factor = max(count, len(probes) / max(1, prepared.get('sample_probe_count', 10)))
-        # Do not multiply a paid formatting retry by every group in the audit.
-        basis = sample.get('last_request') if not parent and sample_known else None
-        plan = make_budget({**(basis or sample), 'unknown_usage': not sample_known}, factor, prices, native)
-        if not plan:
-            return None, 'forecast_unknown'
-        if not native:
-            plan['sample_prompt_bytes'] = len(prompt([probe for _, probe in groups[0]]).encode('utf-8'))
-        if parent:
-            initial = prepared.get('usage') or {}
-            if previous.get('unknown_usage', True) or initial.get('unknown_usage', True):
-                return None, 'forecast_unknown'
-            delta = [previous[k] - initial[k] for k in ('input_tokens','output_tokens','reported_tokens')]
-            if min(delta) < 0 or delta[2] < sum(delta[:2]):
-                return None, 'forecast_unknown'
-            charge(plan, *delta)
-        return plan, None
 
     def estimate(self, data):
         data=self.priced(data)
@@ -569,16 +492,24 @@ class App:
             raise ValueError('task_origin_mismatch')
         if kind != 'generate' and kind != 'check' and not data.get('reference'):
             raise ValueError('reference_required')
-        n = 1 if kind == 'check' else len(batches(self.store.reference(data['reference'])['probes'], data['batch_size'])) if kind != 'generate' else None
-        if parent:
-            checkpoint = self.store.get('partial', parent['id'])
-            completed = set(checkpoint.get('completed', []))
-            n = sum(not all(i in completed for i, _ in group) for group in batches(self.store.reference(data['reference'])['probes'], data['batch_size']))
+        n = 1 if kind == 'check' else None
+        outstanding = 0
+        if kind not in ('generate', 'check'):
+            groups = batches(self.store.reference(data['reference'])['probes'], data['batch_size'])
+            if parent:
+                completed = set(self.store.get('partial', parent['id']).get('completed', []))
+                groups = [g for g in groups if not all(i in completed for i, _ in g)]
+            n = len(groups)
+            outstanding = sum(len(g) for g in groups)
         usage = Usage(data)
-        if parent and (parent.get('usage') or {}).get('audit_budget'):
+        if parent:
             settings = parent['confirmed_settings']
-            if usage.limit_requests > settings['request_limit'] or usage.limit_tokens > settings['token_limit']:
-                raise ValueError('resume_changed')
+            # A saved user limit cannot silently disappear on resume. Legacy
+            # quote balances themselves have no role in these checks.
+            for key, value in (('request_limit', usage.limit_requests), ('token_limit', usage.limit_tokens)):
+                original = settings.get(key)
+                if original is not None and (value is None or value > original):
+                    raise ValueError('resume_changed')
         if data.get('base_url'):
             endpoint_url(data['base_url'],data.get('protocol','openai-chat'))
         if data.get('via_proxy'):
@@ -621,36 +552,29 @@ class App:
             cal=self.store.resolve_calibration(data['reference'],env,data.get('calibration'))
             baseline_available=bool(cal and cal['reference']==data['reference'] and cal['environment']==env and cal['method']==METHOD)
         spent = (parent or prepared or {}).get('usage') or {}
-        remaining_requests = max(0, usage.limit_requests - spent.get('requests', 0))
-        remaining_tokens = max(0, usage.limit_tokens - spent.get('reserved_tokens', 0))
-        sample = (prepared or {}).get('sample_usage') or {}
-        sample_known = not sample.get('unknown_usage', True)
-        # Legacy single-request samples with a complete, positive token tally
-        # were incorrectly tainted by earlier strategy failures. Recover only
-        # that provable case; never erase an actual missing sample request.
-        if sample.get('scope') is None and sample.get('requests') == 1:
-            counts=[sample.get(k) for k in ('input_tokens','output_tokens','reported_tokens')]
-            if all(type(v) is int and v>=0 for v in counts) and counts[2]>0 and sum(counts[:2])==counts[2]:
-                sample_known = True
-        plan, stop_reason = self.audit_plan(data, prepared, parent, prices, sample_known)
-        projected_tokens, projected_cost = remaining(plan) if plan else (None, None)
-        if plan:
-            safe['audit_budget'] = plan
-            if AuditBudget(plan).available_output() < min(plan['sample_output'], kbf.CLOZE_TOKENS_PER_QUESTION):
-                stop_reason = 'forecast_limit'
+        remaining_requests = (None if usage.limit_requests is None else
+                              max(0, usage.limit_requests - spent.get('requests', 0)))
+        remaining_tokens = (None if usage.limit_tokens is None else
+                            max(0, usage.limit_tokens - spent.get('reserved_tokens', 0)))
+        projection = audit_estimate(prepared, parent, n, outstanding, prices) if kind == 'audit' else None
+        # The forecast is informational, even if usage or prices are missing.
+        # Only a manually configured request or token limit can block an audit.
+        sufficient = ((remaining_requests is None or remaining_requests >= (n or 1)) and
+                      (remaining_tokens is None or remaining_tokens > 0))
         preparation_cost = ((spent.get('input_tokens', 0)*float(prices[0]) + spent.get('output_tokens', 0)*float(prices[1])) / 1_000_000
                             if spent and not spent.get('unknown_usage') and all(x is not None for x in prices) else None)
-        return {'pause_reason':stop_reason, 'remaining_requests':remaining_requests, 'remaining_tokens':remaining_tokens,
-                'projected_audit_tokens':projected_tokens, 'projected_audit_cost':projected_cost,
+        return {'pause_reason':None if sufficient else 'budget_exhausted', 'remaining_requests':remaining_requests, 'remaining_tokens':remaining_tokens,
+                'projected_audit_tokens':(projection or {}).get('tokens'),
+                'projected_audit_cost':(projection or {}).get('cost'),
                 'preparation_cost':preparation_cost, 'preparation_usage':spent,
-                'budget_sufficient':not stop_reason and remaining_requests >= (n or 1) and remaining_tokens > 0 and (parent is not None or projected_tokens is None or remaining_tokens >= projected_tokens),
+                'budget_sufficient':sufficient,
                 'minimum_requests': n, 'request_limit': usage.limit_requests,
                 'token_limit': usage.limit_tokens, 'estimated_ceiling_usd':
-                usage.limit_tokens * max(map(float, prices)) / 1_000_000 if all(x is not None for x in prices) and not data.get('contrast_id') else None,
+                usage.limit_tokens * max(map(float, prices)) / 1_000_000 if usage.limit_tokens is not None and all(x is not None for x in prices) and not data.get('contrast_id') else None,
                 'price_source': 'openrouter',
                 **{k:data.get(k) for k in ('price_model','price_basis','price_date')},
                 'not_a_bill': True, 'confirmation': digest(safe),
-                'summary': {**({'audit_budget':plan} if plan else {}), **{k: safe[k] for k in ('reference','kind','base_url','model','protocol','via_proxy','input_price','output_price','local_id','configuration_id','transport','batch_size','resume_from','concurrency')},
+                'summary': {**({'audit_estimate':projection} if projection else {}), **{k: safe[k] for k in ('reference','kind','base_url','model','protocol','via_proxy','input_price','output_price','local_id','configuration_id','transport','batch_size','resume_from','concurrency')},
                     **{k:data.get(k) for k in ('price_source','price_model','price_basis','price_date')},
                     'request_limit':usage.limit_requests, 'token_limit':usage.limit_tokens,
                     'purpose':data.get('purpose','trusted-reference'), 'source_note':str(data.get('source_note',''))[:1000] if kind in ('calibrate','generate') else '',
@@ -775,10 +699,7 @@ class App:
                 self.failed_answer(task,usage,num+1,group,attempt+1,text,'response_truncated',meta)
                 # Do not spend another request raising a provider's output limit.
                 if thinking:raise TaskStop('thinking_limit')
-                if output_limit < kbf.CLOZE_TOKENS_PER_QUESTION * len(probes) and usage.forecast:
-                    raise TaskStop('forecast_limit')
                 raise ValueError('response_truncated')
-            usage.check_forecast()
             if config.get('preflight') and meta['response_output_tokens'] is None:
                 # The first successful but unmetered response cannot fund a retry.
                 usage.sample_output_left = 0
@@ -891,7 +812,6 @@ class App:
         self.checkpoint(task,vals,completed,usage,config)
         strategy=config.get('_verified_strategy') or self.strategy(config,task)
         task['thinking_strategy']=strategy
-        usage.limited_reasoning=thinking_policy.limited(strategy)
         config=dict(config,_verified_strategy=strategy)
         remaining=[(n,g) for n,g in enumerate(chunks) if not all(i in completed for i,_ in g)]
         concurrency=config.get('concurrency',1) if task['kind']=='audit' and not config.get('preflight') else 1
@@ -983,9 +903,7 @@ class App:
         prepared = None if parent else self.preparation(data)
         if data.get('transport')=='codex-account' and not data.get('preflight') and not prepared and not parent:
             raise ValueError('preparation_required')
-        if estimate['pause_reason']:
-            raise ValueError(estimate['pause_reason'])
-        data = dict(data, _audit_budget=estimate['summary'].get('audit_budget'), _verified_strategy=None)
+        data = dict(data, _verified_strategy=None)
         if (prepared or parent) and not estimate['budget_sufficient']:
             raise ValueError('budget_exhausted')
         inherited = (parent or prepared or {}).get('thinking_strategy')
@@ -1034,8 +952,11 @@ class App:
         usage.unknown = previous.get('unknown_usage', False)
         usage.stages = {k:dict(v) for k,v in previous.get('stages', {}).items()}
         if data.get('preflight'):
-            usage.limit_requests = min(usage.limit_requests, usage.requests + (1 if data.get('transport')=='codex-account' else 5))
-            usage.limit_tokens = min(usage.limit_tokens, usage.estimated + (100000 if data.get('transport')=='codex-account' else 10000))
+            native = data.get('transport') == 'codex-account'
+            calls = usage.requests + (1 if native else 5)
+            tokens = usage.estimated + (100000 if native else 10000)
+            usage.limit_requests = min(usage.limit_requests or calls, calls)
+            usage.limit_tokens = min(usage.limit_tokens or tokens, tokens)
         LOCAL.usage = usage
         LOCAL.batch_size = 10 if data.get('preflight') else data['batch_size']
         LOCAL.batch = None
@@ -1163,7 +1084,6 @@ class App:
                             'thinking_evidence':task.get('thinking_evidence'),
                             'sampling_temperature':None if thinking_policy.omit_temperature(task['thinking_strategy'],data) else 0})
                     task['report'] = report['id']
-            usage.check_forecast()
             task['status'] = 'complete'
         except TaskStop as exc:
             task['status'] = str(exc)

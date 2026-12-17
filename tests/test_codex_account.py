@@ -29,7 +29,7 @@ class CodexAccountTests(unittest.TestCase):
   with patch('codex_jobs.execute_batch',side_effect=self.batch):
    prep=self.finish(self.data);self.assertEqual(prep['status'],'complete',prep)
    audit={**self.data,'kind':'audit','preflight':False,'preparation_id':prep['id']}
-   e=self.app.dispatch('estimate',audit);self.assertTrue(e['baseline_available']);self.assertEqual(e['projected_audit_tokens'],60)
+   e=self.app.dispatch('estimate',audit);self.assertTrue(e['baseline_available']);self.assertEqual(e['projected_audit_tokens'],52)
    task=self.finish(audit);self.assertEqual(task['status'],'complete',task);self.assertEqual(task['usage']['requests'],3);self.assertEqual(task['usage']['billing'],'account-plan')
    report=self.app.store.public_report(self.app.store.get('report',task['report']));self.assertEqual(report['metrics']['error_rate'],0);self.assertEqual(report['environment'],environment('codex-account'));self.assertIn('not individually validated',report['limitation'])
   self.assertEqual(self.auth.read_bytes(),original);self.assertNotIn('private-token',json.dumps(self.app.dispatch('bootstrap',{})))
@@ -58,14 +58,13 @@ class CodexAccountTests(unittest.TestCase):
   self.assertEqual(calls,[10,10,10,10]);self.assertEqual(first['usage']['requests'],5)
   with patch('codex_jobs.execute_batch',side_effect=self.batch) as execute:
    resumed=self.finish({**audit,'resume_from':first['id'],'preparation_id':''})
-  # Three paid retry attempts leave room for 17 more samples, not 20.
-  self.assertEqual(resumed['status'],'forecast_limit',resumed)
-  self.assertEqual(resumed['usage']['requests'],22)
-  self.assertEqual(resumed['usage']['audit_budget']['used_tokens'],630)
-  self.assertEqual(resumed['usage']['audit_budget']['limit_tokens'],630)
-  self.assertEqual([c.kwargs['probe_count'] for c in execute.call_args_list],[10]*18)
-  self.assertEqual(resumed['done'],18)
-  self.assertEqual(len(self.app.store.get('partial',resumed['id'])['completed']),180)
+  # Retry usage is recorded. It cannot consume a forecast and strand the last groups.
+  self.assertEqual(resumed['status'],'complete',resumed)
+  self.assertEqual(resumed['usage']['requests'],25)
+  self.assertEqual(resumed['usage']['reported_tokens'],750)
+  self.assertEqual([c.kwargs['probe_count'] for c in execute.call_args_list],[10]*19+[5])
+  self.assertEqual(resumed['done'],21)
+  self.assertEqual(len(self.app.store.get('partial',resumed['id'])['completed']),205)
  def test_account_switch_invalidates_previous_confirmation(self):
   self.login['tokens']['account_id']='another';self.auth.write_text(json.dumps(self.login))
   with self.assertRaisesRegex(ValueError,'client_configuration_changed'):self.app.dispatch('estimate',self.data)

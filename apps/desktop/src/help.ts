@@ -12,9 +12,9 @@ export const helpSections = {
       '界面分别显示配置是否已接管、是否收到客户端请求及最近请求状态。原来使用本地转发时，只补齐真实上游信息，原配置仍保留用于恢复。'
     ],steps:['选择客户端，查看自动读取的原地址和模型。','复用已有连接或在本页补齐缺失的上游地址、模型和 Key，核对本次测试路径。','点击「开启客户端接入」，确认原连接与本次上游后，重启客户端并发送一条消息。','点击「检测本次上游」或「检测当前连接」，在本页核对请求模型、选择比较参考和版本，计算预估并确认费用后开始任务。完成后恢复原连接、重启客户端，再停止转发。']},
     {id:'cost',title:'请求、Token 和费用',paragraphs:[
-      '请求上限控制最多发送几次 API 请求，包括重试；不是题目数量。Token 预算控制文本处理额度，不是金额。',
+      '费用和 Token 预估仅供参考。正式检测默认不设总量限制。如需限制请求次数或 Token，请手动填写。',
       '套餐与 API 一律按 OpenRouter 标准文本价格估算，不代表账单；模型别名无法匹配时按所选参考模型估算并标注，缺少价格或用量时显示未知。',
-      '达到预算或点击停止后，不再发送后续请求。已经发送的请求仍可能计费，实际扣费以服务商账单为准。',
+      '达到你设置的上限或点击停止后，不再发送后续请求。已经发送的请求仍可能计费，实际扣费以服务商账单为准。',
       '浏览、复制题目、查看历史和离线费用计算不调用模型；API 预请求验证会调用模型并计入总预算。对话模式中，目标聊天软件回答题目会消耗它自己的额度。'
     ],steps:[]},
     {id:'results',title:'结果与历史记录',paragraphs:[
@@ -54,7 +54,7 @@ export const helpSections = {
       'Configuration takeover, observed client requests and latest request status are shown separately. If the original uses a local relay, supply the real upstream while retaining original settings for restoration.'
     ],steps:['Choose a client and review its detected original URL and model.','Reuse an existing connection or complete missing upstream URL, model and key here; review the test route.','Click Connect client, confirm original and selected connections, then restart the client and send a message.','Click the test button, review the requested model, select the comparison reference and version, calculate the estimate and approve costs on this page. Finish by restoring the original connection, restarting the client, then stopping the relay.']},
     {id:'cost',title:'Requests, tokens and costs',paragraphs:[
-      'Request limit bounds API calls, including retries; it is not a probe count. Token budget bounds text-processing allowance, not money.',
+      'Cost and token forecasts are estimates. Full tests have no default total limit. You can set your own request or token limit.',
       'All plans and APIs use OpenRouter standard text-price estimates, not bills. Unmatched aliases use the selected reference with an explicit label. Missing prices or usage remain unknown.',
       'Reaching a budget or stopping a task prevents future calls. Already sent calls may still be billed; use the provider’s bill for actual charges.',
       'Browsing, copying probes, history and offline estimates make no model calls. API preflight verification calls the model and counts against the total budget. In conversation mode, the target chat may charge for answering probes.'

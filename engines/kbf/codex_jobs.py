@@ -38,7 +38,6 @@ def run_account(app,task,data,usage,progress):
                 retry_wait(str(exc),attempt)
         task['connection_result']={'state':'usable','checked_at':now()}
         task['native_execution']=evidence
-        usage.check_forecast()
         try:values,info=parse_answers(text,probes)
         except ValueError:
             app.failed_answer(task,usage,number+1,group,attempt+1,text,'invalid_answer')

@@ -73,11 +73,9 @@ let polling = false;
 const disclosureStates = new Map<string, boolean>();
 // Each task surface owns its connection, reference, confirmation and budget.
 // Rendering helpers are shared; mutable task state is not.
-const DEFAULT_TOKEN_LIMIT = 500000;
-const CODEX_ACCOUNT_TOKEN_LIMIT = 1000000;
 type Workspace = { form: Row; estimate: Row | null; touched: boolean; reference: string; route: string };
 const workspaces: Record<string, Workspace> = Object.fromEntries(['api','clients','maintenance'].map(page=>[page,{
-  form:{protocol:'openai-chat',kind:page==='maintenance'?'calibrate':'audit',request_limit:100,token_limit:DEFAULT_TOKEN_LIMIT},
+  form:{protocol:'openai-chat',kind:page==='maintenance'?'calibrate':'audit',request_limit:page==='maintenance'?100:null,token_limit:page==='maintenance'?500000:null},
   estimate:null,touched:false,reference:page==='clients'?'':localStorage.getItem('reference:'+page)||'',route:''
 }]));
 const taskWorkspace = () => workspaces[tab] || workspaces.api;
@@ -427,7 +425,7 @@ function taskControlsView() {
   const mismatch=tab==='clients' && data.kind==='audit' && ref() && canonicalModel(data.model || '')!==canonicalModel(ref().model);
   return `<section class="panel"><h2>${t('cost')}</h2><div class="grid">
     <label class="full">${t(maintenance?'maintenanceKind':'kind')}<select id="task-kind">${(maintenance?['calibrate','generate']:['audit','checkConnection']).map(x=>option(x==='checkConnection'?'check':x,t(x),data.kind)).join('')}</select></label>
-    ${input('request-limit','requestLimit','number',data.request_limit,'min="1" max="10000"')}${input('token-limit','tokenLimit','number',data.token_limit,'min="1" max="10000000"')}
+    ${input('request-limit','requestLimit','number',data.request_limit,`min="1" max="10000" placeholder="${t('noLimit')}"`)}${input('token-limit','tokenLimit','number',data.token_limit,`min="1" max="10000000" placeholder="${t('noLimit')}"`)}
 
     </div>${maintenance?`<div class="grid form-gap"><label>${t('referencePurpose')}<select id="reference-purpose">${['trusted-reference','baseline'].map(x=>option(x,t(x),data.purpose||'trusted-reference')).join('')}</select></label>${input('source-note','sourceNote','text',data.source_note || '')}${data.kind==='generate'?`<label>${t('contrast')}<select id="contrast-connection">${option('',t('none'),data.contrast_id||'')}${connections.map(c=>option(c.id,c.name,data.contrast_id||'')).join('')}</select></label>${input('generation-rounds','generationRounds','number',data.generation_rounds ?? 1,'min="1" max="3"')}${input('generation-quota','generationQuota','number',data.generation_quota ?? 20,'min="5" max="40"')}${input('layout-passes','layoutPasses','number',data.layout_passes ?? 0,'min="0" max="2"')}`:''}</div><p class="inline-note">${t('maintenanceNote')}</p><label class="check"><input type="checkbox" id="trusted-api">${t('trustedApi')}</label>`:''}
     ${mismatch?`<p class="warning">${t('referenceMismatchNote')}</p><label class="check"><input type="checkbox" id="reference-confirmed">${t('confirmComparisonReference')}</label>`:''}
@@ -450,7 +448,7 @@ function verificationContent(){
     ${task && task.status!=='running' && task.status!=='complete'?`<p class="warning">${t(thinkingPause(task)?'thinking_limit':task.status)}</p>`:''}
     <button id="prepare-api" class="primary wide" ${task?.status==='running'?'disabled':''}>${t(task?'verifyAgain':'verifyConnection')}</button>`;
 }
-// Round the displayed ceiling upward so formatting never understates the cap.
+// Retain enough precision for small model charges.
 function quoteMoney(n:unknown){
   if(typeof n!=='number'||!Number.isFinite(n))return t('priceUnknown');
   const places=n>0&&n<0.0001?8:6;
@@ -458,31 +456,25 @@ function quoteMoney(n:unknown){
   const value=rounded<n?rounded+10**(-places):rounded;
   return '$'+value.toFixed(places).replace(/(\.\d{4}\d*?)0+$/,'$1');
 }
-function auditCeiling(e:Row|null){
+function auditEstimate(e:Row|null){
   if(e?.projected_audit_cost!=null)return quoteMoney(e.projected_audit_cost);
   return e?.projected_audit_tokens!=null?fmtNumber(e.projected_audit_tokens)+' tokens':t('priceUnknown');
 }
-function auditBalance(usage:Row|null){
-  const p=usage?.audit_budget;
-  if(!p)return '';
-  const remaining=p.priced?quoteMoney(Math.max(0,p.limit_cost-p.used_cost)/1e12):fmtNumber(Math.max(0,p.limit_tokens-p.used_tokens))+' tokens';
-  return '<br>'+t('auditBalance')+' · '+remaining;
-}
 function auditNote(e:Row|null){
-  return e?.projected_audit_tokens!=null&&e.projected_audit_cost==null?t('tokenOnlyLimit'):t('sampleEstimateNote');
+  return e?.projected_audit_tokens!=null&&e.projected_audit_cost==null?t('tokenOnlyEstimate'):t('sampleEstimateNote');
 }
 function apiCostContent(){
   const e=workspaces.api.estimate,prep=preparationTask(),money=quoteMoney;
   const u=prep?.usage;
   const spent=u?.estimated_cost ?? null;
   const ready=prep?.status==='complete' && !prep.consumed_by && e?.budget_sufficient && e.baseline_available;
-  return `<div class="audit-cost"><span>${t('remainingAuditCost')}</span><strong class="${e?.projected_audit_cost==null?'cost-unknown':''}">${auditCeiling(e)}</strong>${priceNote(e)}<small>${e?auditNote(e):t('verifyFirst')}</small></div>
+  return `<div class="audit-cost"><span>${t('remainingAuditCost')}</span><strong class="${e?.projected_audit_cost==null?'cost-unknown':''}">${auditEstimate(e)}</strong>${priceNote(e)}<small>${e?auditNote(e):t('verifyFirst')}</small></div>
     <div class="audit-totals"><span>${t('preflightSpent')}</span><strong>${money(e?.preparation_cost ?? spent)}</strong><span>${t('totalEstimate')}</span><strong>${money(e?.preparation_cost!=null&&e?.projected_audit_cost!=null?e.preparation_cost+e.projected_audit_cost:null)}</strong></div>
     ${e&&!e.budget_sufficient?`<p class="warning">${t(e.pause_reason||'budget_exhausted')}</p>`:''}${e&&!e.baseline_available?`<p class="warning">${t('needs_calibration')}</p>`:''}
     <div class="audit-execution"><button id="start-task" class="primary wide" ${ready?'':'disabled'}>${t('executeAudit')}</button></div>`;
 }
-function apiSettingsDialog(data:Row){return `<dialog id="api-settings-dialog" class="compact-dialog" aria-labelledby="api-settings-title"><div class="compact-dialog-heading"><h2 id="api-settings-title">${t('apiCostSettings')}</h2><button id="api-settings-close" class="compact-close" aria-label="${t('close')}">×</button></div><p>${t('sampleEstimateNote')}</p><p>${t('preflightCap')}</p><p>${t('preflightOutput')}</p><div class="grid">${input('request-limit','requestLimit','number',data.request_limit,'min="1" max="10000"')}${input('token-limit','tokenLimit','number',data.token_limit,'min="1" max="10000000"')}</div>${priceNote(workspaces.api.estimate)}<p>${t('estimateOnly')}</p>${workspaces.api.estimate?`<p>${t('inputPrice')}: ${workspaces.api.estimate.summary.input_price ?? '—'}<br>${t('outputPrice')}: ${workspaces.api.estimate.summary.output_price ?? '—'}<br>${t('priceDate')}: ${fmtDate(workspaces.api.estimate.price_date)}</p>`:''}<div id="api-budget-details">${apiBudgetDetails()}</div></dialog>`;}
-function apiBudgetDetails(){const e=workspaces.api.estimate;return e?`<p>${t('calls')}: ${e.minimum_requests ?? '—'} · ${t('projectedTokens')}: ${e.projected_audit_tokens==null?'—':fmtNumber(e.projected_audit_tokens)}</p><p>${t('remainingBudget')}: ${e.remaining_requests} / ${fmtNumber(e.remaining_tokens)} tokens</p>`:'';}
+function apiSettingsDialog(data:Row){return `<dialog id="api-settings-dialog" class="compact-dialog" aria-labelledby="api-settings-title"><div class="compact-dialog-heading"><h2 id="api-settings-title">${t('apiCostSettings')}</h2><button id="api-settings-close" class="compact-close" aria-label="${t('close')}">×</button></div><p>${t('sampleEstimateNote')}</p><p>${t('preflightCap')}</p><p>${t('preflightOutput')}</p><div class="grid">${input('request-limit','requestLimit','number',data.request_limit,`min="1" max="10000" placeholder="${t('noLimit')}"`)}${input('token-limit','tokenLimit','number',data.token_limit,`min="1" max="10000000" placeholder="${t('noLimit')}"`)}</div>${priceNote(workspaces.api.estimate)}<p>${t('estimateOnly')}</p>${workspaces.api.estimate?`<p>${t('inputPrice')}: ${workspaces.api.estimate.summary.input_price ?? '—'}<br>${t('outputPrice')}: ${workspaces.api.estimate.summary.output_price ?? '—'}<br>${t('priceDate')}: ${fmtDate(workspaces.api.estimate.price_date)}</p>`:''}<div id="api-budget-details">${apiBudgetDetails()}</div></dialog>`;}
+function apiBudgetDetails(){const e=workspaces.api.estimate;return e?`<p>${t('calls')}: ${e.minimum_requests ?? '—'} · ${t('projectedTokens')}: ${e.projected_audit_tokens==null?'—':fmtNumber(e.projected_audit_tokens)}</p><p>${t('remainingBudget')}: ${e.remaining_requests ?? t('noLimit')} / ${e.remaining_tokens==null?t('noLimit'):fmtNumber(e.remaining_tokens)+' tokens'}</p>`:'';}
 function apiView() {
   const data=taskWorkspace().form;
   return referenceBar()+`<div class="columns api-columns"><section class="panel connection-panel"><div class="section-header"><h2>${t('connection')}</h2>${button('save-connection','saveConnection','soft small')}</div><div class="grid">
@@ -523,18 +515,18 @@ function maintenanceView(){
 function taskSettingsContent(s: Row, full = false) {
   if(!full && !['generate','calibrate'].includes(s.kind))return '';
   const g=s.generation;
-  return `${full?`<p class="mono inline-note">${escape(s.base_url)}<br>${escape(s.model)} · ${escape(s.protocol)}<br>${t('version')}: ${escape(s.reference?.slice(0,12))}<br>${t('requestLimit')}: ${s.request_limit} · ${t('tokenLimit')}: ${s.token_limit}${s.contrast?`<br>${t('contrast')}: ${escape(s.contrast.base_url)} · ${escape(s.contrast.model)} · ${escape(s.contrast.protocol)}`:''}<br>${t('inputPrice')}: ${s.input_price ?? t('unknown')}<br>${t('outputPrice')}: ${s.output_price ?? t('unknown')}</p>`:''}<p class="inline-note confirmed-settings">${t('method')}: ${escape(s.method || '—')}<br>${t('plannedStages')}: ${(s.stages || []).map((v:string)=>escape(t(v==='calibration'?'stageCalibration':v))).join(' → ')}${g?`<br>${t('generationRounds')}: ${g.rounds} · ${t('generationQuota')}: ${g.quota} · ${t('layoutPasses')}: ${g.layout_passes}`:''}${['generate','calibrate'].includes(s.kind)?`<br>${t('referencePurpose')}: ${escape(t(s.purpose))}<br>${t('sourceNote')}: ${escape(s.source_note || t('unknown'))}`:''}</p>`;
+  return `${full?`<p class="mono inline-note">${escape(s.base_url)}<br>${escape(s.model)} · ${escape(s.protocol)}<br>${t('version')}: ${escape(s.reference?.slice(0,12))}<br>${t('requestLimit')}: ${s.request_limit ?? t('noLimit')} · ${t('tokenLimit')}: ${s.token_limit ?? t('noLimit')}${s.contrast?`<br>${t('contrast')}: ${escape(s.contrast.base_url)} · ${escape(s.contrast.model)} · ${escape(s.contrast.protocol)}`:''}<br>${t('inputPrice')}: ${s.input_price ?? t('unknown')}<br>${t('outputPrice')}: ${s.output_price ?? t('unknown')}</p>`:''}<p class="inline-note confirmed-settings">${t('method')}: ${escape(s.method || '—')}<br>${t('plannedStages')}: ${(s.stages || []).map((v:string)=>escape(t(v==='calibration'?'stageCalibration':v))).join(' → ')}${g?`<br>${t('generationRounds')}: ${g.rounds} · ${t('generationQuota')}: ${g.quota} · ${t('layoutPasses')}: ${g.layout_passes}`:''}${['generate','calibrate'].includes(s.kind)?`<br>${t('referencePurpose')}: ${escape(t(s.purpose))}<br>${t('sourceNote')}: ${escape(s.source_note || t('unknown'))}`:''}</p>`;
 }
 function estimateContent() {
   const estimate=taskWorkspace().estimate;
   if (!estimate) return '';
   const s=estimate.summary || {};
-  return `<div class="budget"><div><span>${t('calls')}</span><strong>${estimate.minimum_requests ?? '—'}</strong></div><div><span>${t('ceiling')}</span><strong>${estimate.estimated_ceiling_usd === null ? t('priceUnknown') : '$' + estimate.estimated_ceiling_usd.toFixed(4)}</strong></div></div><p class="mono inline-note">${escape(s.base_url || '—')}<br>${t('requestedModel')}: ${escape(s.model || '—')} · ${escape(s.protocol || '—')} · ${t(s.kind==='check'?'connection_check':s.kind || 'audit')}<br>${s.kind==='audit'||s.kind==='calibrate'?`${t('comparisonReference')}: ${escape(s.reference_model || state.references.find((r:Row)=>r.id===s.reference)?.model || '—')} · ${escape(s.reference?.slice(0,12) || '—')}`:''}<br>${t('requestLimit')}: ${s.request_limit ?? 100} · ${t('tokenLimit')}: ${s.token_limit ?? DEFAULT_TOKEN_LIMIT}${s.contrast?`<br>${t('contrast')}: ${escape(s.contrast.base_url)}<br>${escape(s.contrast.model)} · ${escape(s.contrast.protocol)}`:''}</p>${taskSettingsContent(s)}${!estimate.baseline_available ? `<p class="warning">${t('needs_calibration')}</p>`:''}${priceNote(estimate)}<p class="muted inline-note">${t('estimateOnly')}</p>`;
+  return `<div class="budget"><div><span>${t('calls')}</span><strong>${estimate.minimum_requests ?? '—'}</strong></div><div><span>${t('ceiling')}</span><strong>${estimate.estimated_ceiling_usd === null ? t('priceUnknown') : '$' + estimate.estimated_ceiling_usd.toFixed(4)}</strong></div></div><p class="mono inline-note">${escape(s.base_url || '—')}<br>${t('requestedModel')}: ${escape(s.model || '—')} · ${escape(s.protocol || '—')} · ${t(s.kind==='check'?'connection_check':s.kind || 'audit')}<br>${s.kind==='audit'||s.kind==='calibrate'?`${t('comparisonReference')}: ${escape(s.reference_model || state.references.find((r:Row)=>r.id===s.reference)?.model || '—')} · ${escape(s.reference?.slice(0,12) || '—')}`:''}<br>${t('requestLimit')}: ${s.request_limit ?? t('noLimit')} · ${t('tokenLimit')}: ${s.token_limit ?? t('noLimit')}${s.contrast?`<br>${t('contrast')}: ${escape(s.contrast.base_url)}<br>${escape(s.contrast.model)} · ${escape(s.contrast.protocol)}`:''}</p>${taskSettingsContent(s)}${!estimate.baseline_available ? `<p class="warning">${t('needs_calibration')}</p>`:''}${priceNote(estimate)}<p class="muted inline-note">${t('estimateOnly')}</p>`;
 }
 function usageContent(usage: Row | null, key = '') {
   if (!usage) return '';
   const stages=Object.entries(usage.stages || {}) as [string,Row][];
-  return `<p class="muted inline-note">${t('totalCalls')}: ${fmtNumber(usage.requests)} · ${t('reported')}: ${fmtNumber(usage.reported_tokens)} · ${t('reserved')}: ${fmtNumber(usage.reserved_tokens)}${usage.unknown_usage ? ' · '+t('usageUnknown') : ''}<br>${t('cost')}: ${usage.price_source!=='openrouter'||usage.estimated_cost == null ? t('priceUnknown') : 'USD '+usage.estimated_cost.toFixed(5)}${auditBalance(usage)}<br>${t('openrouterEstimate')}${usage.price_model?` · ${escape(usage.price_model)}${usage.price_basis==='reference-model'?` (${t('referencePriceFallback')})`:''}`:''}<br>${t('estimateOnly')}</p>`+
+  return `<p class="muted inline-note">${t('totalCalls')}: ${fmtNumber(usage.requests)} · ${t('reported')}: ${fmtNumber(usage.reported_tokens)} · ${t('reserved')}: ${fmtNumber(usage.reserved_tokens)}${usage.unknown_usage ? ' · '+t('usageUnknown') : ''}<br>${t('cost')}: ${usage.price_source!=='openrouter'||usage.estimated_cost == null ? t('priceUnknown') : 'USD '+usage.estimated_cost.toFixed(5)}<br>${t('openrouterEstimate')}${usage.price_model?` · ${escape(usage.price_model)}${usage.price_basis==='reference-model'?` (${t('referencePriceFallback')})`:''}`:''}<br>${t('estimateOnly')}</p>`+
     (stages.length ? `<details class="usage-stages" ${disclosure(key || 'usage')}><summary>${t('stageUsage')}</summary><table><thead><tr><th>${t('stage')}</th><th>${t('totalCalls')}</th><th>${t('reported')}</th></tr></thead><tbody>${stages.map(([name,s])=>`<tr><td>${escape(t(name==='calibration'?'stageCalibration':name))}</td><td>${s.requests}</td><td>${s.reported_tokens}</td></tr>`).join('')}</tbody></table></details>`:'');
 }
 function connectionOutcome(item:Row){
@@ -581,9 +573,8 @@ async function resumeDetection(id:string){
   // Current credentials are supplied through the existing connection path only.
   // The engine rejects changes to the original endpoint, model or reference.
   const settings=task.confirmed_settings || {};
-  const form=settings.local_id?(localForms[settings.local_id] || {request_limit:100,token_limit:settings.transport==='codex-account'?CODEX_ACCOUNT_TOKEN_LIMIT:DEFAULT_TOKEN_LIMIT}):captureApi();
-  const data:Row=settings.local_id?{...settings}: {...form,...settings};
-  // A continuation may never acquire a larger limit from the current form.
+  const data:Row=settings.local_id?{...settings}:{...captureApi(),...settings};
+  // Retain the original task's optional limits. Old forecast balances are ignored.
   Object.assign(data,{kind:'audit',preflight:false,preparation_id:'',resume_from:id,consent:true,task_origin:task.origin,reference:task.reference});
   const estimate=await api.call('estimate',data);
   if(!estimate.budget_sufficient)throw new Error(estimate.pause_reason || 'budget_exhausted');
@@ -633,12 +624,11 @@ function localForm():Row {
     }catch{}
     if((savedModel!==null && savedModel!==c.model) || !state.references.some((r:Row)=>r.id===reference))
       reference=suggestedReference(c.model || '')?.id || '';
-    localForms[c.id]={reference,request_limit:100,token_limit:c.transport==='codex-account'?CODEX_ACCOUNT_TOKEN_LIMIT:DEFAULT_TOKEN_LIMIT,input_price:null,output_price:null,configuration_id:c.configuration_id,model:c.model,transport:c.transport};
+    localForms[c.id]={reference,request_limit:null,token_limit:null,input_price:null,output_price:null,configuration_id:c.configuration_id,model:c.model,transport:c.transport};
   }
   const f=localForms[c.id];
   if(f.configuration_id!==c.configuration_id || f.model!==c.model || f.transport!==c.transport){
     if(f.model!==c.model)f.reference=suggestedReference(c.model || '')?.id || '';
-    if(f.transport!==c.transport)f.token_limit=c.transport==='codex-account'?CODEX_ACCOUNT_TOKEN_LIMIT:DEFAULT_TOKEN_LIMIT;
     Object.assign(f,{configuration_id:c.configuration_id,model:c.model,transport:c.transport,preparation_id:'',task_id:'',estimate:null,error:'',editing:false});
   }
   return f;
@@ -669,7 +659,7 @@ function localInfoDialog(){return `<dialog id="local-info-dialog" class="compact
 function openLocalInfo(){
   const c=localRow();if(!c)return;const f=localForm(),native=c.transport==='codex-account',task=localTask(),e=f.estimate,locked=task?.status==='running';
   const body=document.getElementById('local-info-body')!;
-  body.innerHTML=`<h3>${t('localSetupReference')}</h3><p>${escape(state.references.find((r:Row)=>r.id===f.reference)?.model || t('chooseReference'))}<br>${t('localRefVersion')}: ${escape(f.reference || '—')}</p><p>${t('localReferenceHint')}</p><h3>${t('localFlowTitle')}</h3><p>${t('localFlowNote')}</p><p>${t(native?'codexAccountFlow':'localIsolated')}</p><h3>${t(native?'codexReasoningLabel':'thinking')}</h3><p>${native?t('codexReasoning'):escape(thinkingSummary(task))}</p>${native?'':'<p>'+t('effortPolicy')+'</p>'}<p>${t(native?'codexProfileNote':'continuousResultNote')}</p><h3>${t('localBilling')}</h3><p>${t('estimateOnly')}</p>${priceNote(e)}${e?`<p>${t('priceDate')}: ${fmtDate(e.price_date)}<br>${t('calls')}: ${e.minimum_requests ?? '—'}<br>${t('projectedTokens')}: ${e.projected_audit_tokens==null?'—':fmtNumber(e.projected_audit_tokens)}</p>`:''}${task?connectionOutcomeContent(task)+usageContent(task.usage,'local:info:usage'):''}<details class="local-budget" open><summary>${t('localBudget')}</summary><fieldset ${locked?'disabled':''}><div class="grid">${input('local-request-limit','requestLimit','number',f.request_limit,'min="1" max="10000"')}${input('local-token-limit','tokenLimit','number',f.token_limit,'min="1" max="10000000"')}</div></fieldset><p>${t('localBudgetNote')}</p><p>${t('sampleEstimateNote')}</p>${native?'':`<p>${t('preflightOutput')}</p>`}</details><details><summary>${t('localConfigSource')}</summary><p class="mono">${escape(c.path)}</p><p>${t('localConfigNote')}</p>${c.model_source==='single_available_model'?`<p>${t('localSingleModelNote')}</p>`:''}<p>${t('localMemoryOnly')}</p></details>`;
+  body.innerHTML=`<h3>${t('localSetupReference')}</h3><p>${escape(state.references.find((r:Row)=>r.id===f.reference)?.model || t('chooseReference'))}<br>${t('localRefVersion')}: ${escape(f.reference || '—')}</p><p>${t('localReferenceHint')}</p><h3>${t('localFlowTitle')}</h3><p>${t('localFlowNote')}</p><p>${t(native?'codexAccountFlow':'localIsolated')}</p><h3>${t(native?'codexReasoningLabel':'thinking')}</h3><p>${native?t('codexReasoning'):escape(thinkingSummary(task))}</p>${native?'':'<p>'+t('effortPolicy')+'</p>'}<p>${t(native?'codexProfileNote':'continuousResultNote')}</p><h3>${t('localBilling')}</h3><p>${t('estimateOnly')}</p>${priceNote(e)}${e?`<p>${t('priceDate')}: ${fmtDate(e.price_date)}<br>${t('calls')}: ${e.minimum_requests ?? '—'}<br>${t('projectedTokens')}: ${e.projected_audit_tokens==null?'—':fmtNumber(e.projected_audit_tokens)}</p>`:''}${task?connectionOutcomeContent(task)+usageContent(task.usage,'local:info:usage'):''}<details class="local-budget" open><summary>${t('localBudget')}</summary><fieldset ${locked?'disabled':''}><div class="grid">${input('local-request-limit','requestLimit','number',f.request_limit,`min="1" max="10000" placeholder="${t('noLimit')}"`)}${input('local-token-limit','tokenLimit','number',f.token_limit,`min="1" max="10000000" placeholder="${t('noLimit')}"`)}</div></fieldset><p>${t('localBudgetNote')}</p><p>${t('sampleEstimateNote')}</p>${native?'':`<p>${t('preflightOutput')}</p>`}</details><details><summary>${t('localConfigSource')}</summary><p class="mono">${escape(c.path)}</p><p>${t('localConfigNote')}</p>${c.model_source==='single_available_model'?`<p>${t('localSingleModelNote')}</p>`:''}<p>${t('localMemoryOnly')}</p></details>`;
   for(const [id,key] of [['local-request-limit','request_limit'],['local-token-limit','token_limit'],['local-input-price','input_price'],['local-output-price','output_price']])document.getElementById(id)?.addEventListener('input',()=>{f[key]=value(id)===''?null:Number(value(id));f.estimate=null;f.error='';});
   (document.getElementById('local-info-dialog') as HTMLDialogElement).showModal();
 }
@@ -685,7 +675,7 @@ function localDetail(){
   if(!c.ready)return html+localConfigurationFallback(c.reason);
   const result=task?.report && state.reports.find((r:Row)=>r.id===task.report);
   if(result&&task.status==='complete')return html+metricsContent(result)+`<div class="local-actions"><button data-report-view="${task.report}" class="primary">${t('localViewResult')}</button>${button('local-reset','localTestAgain','text-button')}</div>`;
-  html+=`<div class="local-basic-fields"><div><span>${t('localMethod')}</span><strong>${localMethodName(c)}</strong></div><div><span>${t('localBilling')}</span><strong>${t(native?'localAccountBilling':plan?'localArkBilling':'localApiBilling')}</strong></div></div><label class="local-reference-label">${t('localSetupReference')}<select id="local-reference" ${running?'disabled':''}>${option('',t('chooseReference'),f.reference)}${latestReferences().map((r:Row)=>option(r.id,r.model,f.reference)).join('')}</select></label><p class="local-request-model">${t('requestedModel')}: ${escape(c.model)}${!native && task?.requested_effort?' · '+escape(t('effort_'+task.requested_effort)):''}</p><div class="local-cost-line"><span>${t('localExpense')}</span><strong>${prepared?auditCeiling(e):t('localEstimatePending')}</strong></div>${prepared&&e.projected_audit_cost==null?`<small>${auditNote(e)}</small>`:''}${prepared?`<div class="local-cost-line"><span>${t('preflightSpent')}</span><strong>${quoteMoney(e.preparation_cost)}</strong></div>`:''}${priceNote(e)}`;
+  html+=`<div class="local-basic-fields"><div><span>${t('localMethod')}</span><strong>${localMethodName(c)}</strong></div><div><span>${t('localBilling')}</span><strong>${t(native?'localAccountBilling':plan?'localArkBilling':'localApiBilling')}</strong></div></div><label class="local-reference-label">${t('localSetupReference')}<select id="local-reference" ${running?'disabled':''}>${option('',t('chooseReference'),f.reference)}${latestReferences().map((r:Row)=>option(r.id,r.model,f.reference)).join('')}</select></label><p class="local-request-model">${t('requestedModel')}: ${escape(c.model)}${!native && task?.requested_effort?' · '+escape(t('effort_'+task.requested_effort)):''}</p><div class="local-cost-line"><span>${t('localExpense')}</span><strong>${prepared?auditEstimate(e):t('localEstimatePending')}</strong></div>${prepared?`<small>${auditNote(e)}</small>`:''}${prepared?`<div class="local-cost-line"><span>${t('preflightSpent')}</span><strong>${quoteMoney(e.preparation_cost)}</strong></div>`:''}${priceNote(e)}`;
   if(running)return html+`<div class="local-actions"><button class="primary" disabled>${t(task.preflight?'preflightLabel':'localRunPending')}</button></div>`;
   html+=`${task && !['complete','running'].includes(task.status)?`<p class="warning">${t(thinkingPause(task)?'thinking_limit':task.status)}</p>`:''}${f.error?(['client_configuration_changed','local_connection_missing','invalid_configuration','local_credentials_missing'].includes(f.error)?localConfigurationFallback(f.error):`<p class="warning">${t(f.error)}</p>`):''}`;
   if(prepared)return html+`${!e.budget_sufficient?`<p class="warning">${t(e.pause_reason||'budget_exhausted')}</p>`:''}${!e.baseline_available?`<p class="warning">${t('needs_calibration')}</p>`:''}<div class="local-actions"><button id="local-start-audit" class="primary" ${e.budget_sufficient&&e.baseline_available?'':'disabled'}>${t('executeAudit')}</button>${button('local-reset','localBackSetup','text-button')}</div>`;
@@ -876,7 +866,8 @@ function captureApi() {
   if (!workspaces[tab] || !document.getElementById('task-kind')) return taskWorkspace().form;
   const data=taskWorkspace().form;
   if(tab!=='clients' && !data.via_proxy)Object.assign(data,{connection_id:value('saved-connection'),name:value('connection-name'),base_url:value('base-url'),api_key:value('api-key'),model:value('target-model'),protocol:value('protocol')});
-  Object.assign(data,{kind:value('task-kind'),request_limit:Number(value('request-limit')),token_limit:Number(value('token-limit')),
+  Object.assign(data,{kind:value('task-kind'),request_limit:value('request-limit')===''?null:Number(value('request-limit')),
+    token_limit:value('token-limit')===''?null:Number(value('token-limit')),
     input_price:value('input-price')===''?null:Number(value('input-price')),output_price:value('output-price')===''?null:Number(value('output-price')),
     reference:value('task-kind')==='generate'?null:selected,via_proxy:tab==='clients' || (tab==='maintenance' && data.via_proxy===true),task_origin:tab,
     reference_confirmed:checked('reference-confirmed'),calibration:null,consent:checked('cost-consent')});

@@ -40,7 +40,8 @@ class SampleCostScopeTests(unittest.TestCase):
  def quote(self,t):return self.app.estimate({**self.data,'kind':'audit','preparation_id':t['id']})
  def test_strategy_errors_leave_complete_sample_estimable(self):
   t=self.prepare();self.assertTrue(t['usage']['unknown_usage']);self.assertFalse(t['sample_usage']['unknown_usage'])
-  e=self.quote(t);self.assertEqual(e['projected_audit_tokens'],240);self.assertAlmostEqual(e['projected_audit_cost'],.0016)
+  # Two inputs at 100 each plus 12 questions at two output tokens each.
+  e=self.quote(t);self.assertEqual(e['projected_audit_tokens'],224);self.assertAlmostEqual(e['projected_audit_cost'],.00128)
   self.assertIsNone(e['preparation_cost']);self.assertIsNone(t['usage']['estimated_cost']);self.assertEqual(self.calls,3)
  def test_missing_sample_usage_stays_unknown(self):
   self.effects[-1]=Response(missing=True);t=self.prepare();self.assertTrue(t['sample_usage']['unknown_usage']);self.assertIsNone(self.quote(t)['projected_audit_cost'])
@@ -50,12 +51,12 @@ class SampleCostScopeTests(unittest.TestCase):
  def test_legacy_complete_single_sample_recovered_without_mutating_history(self):
   t=self.prepare();t['sample_usage'].pop('scope');t['sample_usage']['unknown_usage']=True;self.app.store.put('task',t)
   before=json.dumps(self.app.store.get('task',t['id']),sort_keys=True)
-  self.assertAlmostEqual(self.quote(t)['projected_audit_cost'],.0016)
+  self.assertAlmostEqual(self.quote(t)['projected_audit_cost'],.00128)
   self.assertEqual(json.dumps(self.app.store.get('task',t['id']),sort_keys=True),before)
  def test_new_scoped_unknown_sample_is_never_overridden(self):
   t=self.prepare();t['sample_usage']['unknown_usage']=True;self.app.store.put('task',t)
   self.assertIsNone(self.quote(t)['projected_audit_cost'])
  def test_inherited_unknown_usage_does_not_taint_repeated_sample(self):
   first=self.prepare();self.effects=[Response()]
-  second=self.prepare(preparation_id=first['id']);self.assertTrue(second['usage']['unknown_usage']);self.assertFalse(second['sample_usage']['unknown_usage']);self.assertAlmostEqual(self.quote(second)['projected_audit_cost'],.0016)
+  second=self.prepare(preparation_id=first['id']);self.assertTrue(second['usage']['unknown_usage']);self.assertFalse(second['sample_usage']['unknown_usage']);self.assertAlmostEqual(self.quote(second)['projected_audit_cost'],.00128)
 if __name__=='__main__':unittest.main()
